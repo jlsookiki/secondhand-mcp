@@ -152,6 +152,7 @@ Search for items across marketplaces.
 | `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
 | `minPrice` | No | | Minimum price (Play It Again Sports: US stores only) |
 | `limit` | No | `20` | Max results |
+| `offset` | No | `0` | Starting result offset for eBay, SidelineSwap, Play It Again Sports, and Geartrade; other marketplaces ignore it |
 | `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap) |
 | `includeImages` | No | `false` | Include image URLs in output |
 | `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
