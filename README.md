@@ -56,23 +56,20 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ### Claude Code
 
-Add to `~/.claude/.mcp.json`:
+Add to [`.mcp.json` in your project root](https://code.claude.com/docs/en/mcp#project-scope):
 
 ```json
 {
   "mcpServers": {
     "secondhand": {
       "command": "npx",
-      "args": ["-y", "secondhand-mcp"],
-      "env": {
-        "EBAY_CLIENT_ID": "your-ebay-client-id",
-        "EBAY_CLIENT_SECRET": "your-ebay-client-secret",
-        "EBAY_MARKETPLACE_ID": "EBAY_US"
-      }
+      "args": ["-y", "secondhand-mcp"]
     }
   }
 }
 ```
+
+Open Claude Code from that project and approve the server when prompted. To use eBay, set `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` in your environment before starting Claude Code.
 
 eBay and Depop are optional — if eBay API keys are missing or Chrome isn't installed, that marketplace is automatically disabled and the rest still work.
 
