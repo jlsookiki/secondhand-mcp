@@ -41,7 +41,7 @@
   "author": "Justin Sookikian",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "~1.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "all-the-cities": "^3.1.0",
     "html-to-text": "^10.0.1",
     "puppeteer-core": "^24.37.1",
