@@ -29,6 +29,7 @@ Works with Claude Desktop, Claude Code, Cursor, and other clients that run MCP s
 | Depop | No | Requires Chrome installed |
 | Poshmark | No | No browser needed |
 | SidelineSwap | No | Used sporting gear; opt-in via `MARKETPLACES` |
+| Jawa | No | Used PC hardware (jawa.gg); opt-in via `MARKETPLACES` |
 | Play It Again Sports | No | New and used sporting goods from store inventory; opt-in via `MARKETPLACES` |
 | Geartrade | No | Used outdoor and ski gear; opt-in via `MARKETPLACES` |
 
@@ -98,9 +99,9 @@ By default Facebook, eBay, Depop and Poshmark are enabled. To choose which are a
 }
 ```
 
-Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`
+Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`
 
-SidelineSwap, Play It Again Sports and Geartrade are only enabled when listed here.
+SidelineSwap, Play It Again Sports, Geartrade and Jawa are only enabled when listed here.
 
 ### eBay API Keys
 
@@ -146,17 +147,17 @@ Search for items across marketplaces.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `query` | Yes | | Search terms |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, or `all` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, or `all` |
 | `location` | No | `san francisco` | City to search in (Facebook only) |
 | `radiusMiles` | No | `25` | Search radius in miles, up to 500 (Facebook only) |
 | `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
 | `minPrice` | No | | Minimum price (Play It Again Sports: US stores only) |
 | `limit` | No | `20` | Max results |
-| `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap) |
+| `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap, Jawa) |
 | `includeImages` | No | `false` | Include image URLs in output |
-| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
-| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap and Play It Again Sports: `new`, `used`. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
-| `category` | No | | Product category. SidelineSwap: numeric ID, e.g. `110030` (goalie masks). Geartrade: exact product type, e.g. `Alpine Skis w/ Bindings`. Poshmark: `Jackets_&_Coats`, `Dresses`, `Shoes`, `Accessories`, etc. |
+| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports, Jawa; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
+| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap and Play It Again Sports: `new`, `used`. Geartrade: `new`, `excellent`, `good`, `fair`, `used`. Jawa: `new`, `like_new`, `good`, `fair` (as-is / for parts), `used` |
+| `category` | No | | Product category. SidelineSwap: numeric ID, e.g. `110030` (goalie masks). Jawa: numeric ID, e.g. `6` (GPUs), `1` (CPUs), `28` (gaming PCs). Geartrade: exact product type, e.g. `Alpine Skis w/ Bindings`. Poshmark: `Jackets_&_Coats`, `Dresses`, `Shoes`, `Accessories`, etc. |
 | `brand` | No | | Brand filter (Poshmark, Geartrade): e.g. `"Nike"`, `"Levi's"`, `"Gucci"` |
 | `department` | No | | Department (Poshmark only, added to the search words): `Women`, `Men`, `Kids` |
 | `sizes` | No | | Size filter (Poshmark, Geartrade): e.g. `["S", "M", "L"]` or `["US 9", "US 10"]` |
@@ -181,7 +182,7 @@ Get full details for a specific listing using an ID from search results.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `listingId` | Yes | | Listing ID from search results; for eBay also a listing link or a Share link (`ebay.us`, `ebay.io`) |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, or `geartrade`; not needed for an eBay link or an id like `ebay:123` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, or `jawa`; not needed for an eBay link or an id like `ebay:123` |
 | `options` | No | | eBay only: the options wanted from a listing sold in several, e.g. `{"Size": ["L"]}` |
 
 **Data returned per marketplace:**
@@ -227,6 +228,8 @@ Useful for research-style clients that expect these standard tool names; for fil
 
 **SidelineSwap** — Reads the JSON behind SidelineSwap's storefront, so no browser is needed. Supports price, new/used condition, numeric category IDs, sort and offset. Prices are USD asking prices before shipping and tax.
 
+**Jawa** — Reads the JSON that jawa.gg's search and product pages embed, so no browser is needed. Supports price, condition, numeric category IDs, sort, sold listings and offset. Prices are USD; shipping and a delivered total are shown when the seller set a flat rate for the contiguous US.
+
 **Play It Again Sports** — Reads the product data embedded in the storefront's search and product pages, so no browser is needed. Supports price, new/used condition, sort and offset. Prices are in the store's currency (USD or CAD) before shipping and tax; price bounds only match US stores.
 
 **Geartrade** — Reads Geartrade's Shopify storefront, so no browser is needed. Supports price, condition, brand, product type, size, price sort and offset. Prices are USD asking prices before shipping and tax.
@@ -253,6 +256,7 @@ npm run build
 - **Depop**: Requires Chrome/Chromium installed; slower than Facebook/eBay (~5s per search)
 - **Poshmark**: Undocumented web app endpoint, so it may break if Poshmark changes it
 - **SidelineSwap**: Undocumented storefront endpoints, so it may break if SidelineSwap changes them
+- **Jawa**: Reads data embedded in jawa.gg's pages, so it may break if the site changes them; searches at most five pages of 20 listings
 - **Play It Again Sports**: Reads data embedded in the storefront's pages, so it may break if the site changes them; searches at most ten pages of 12 products
 - **Geartrade**: Reads storefront pages, so it may break if Geartrade changes its theme
 - **Rate limiting**: Don't make too many requests too quickly
