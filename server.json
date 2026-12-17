@@ -38,7 +38,7 @@
         },
         {
           "name": "MARKETPLACES",
-          "description": "Comma-separated list of the only marketplaces to enable, e.g. facebook,ebay,sidelineswap. When unset, facebook, ebay, depop and poshmark run. SidelineSwap, Play It Again Sports, Geartrade and Jawa run only when listed",
+          "description": "Comma-separated list of the only marketplaces to enable, e.g. facebook,ebay,sidelineswap. When unset, facebook, ebay, depop and poshmark run. SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, AbeBooks, Shopify stores and Shop run only when listed",
           "isRequired": false,
           "isSecret": false
         }

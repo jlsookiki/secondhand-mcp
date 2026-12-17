@@ -4,6 +4,9 @@
 
 import { SearchParams, SearchResult, LocationCoordinates } from '../types.js';
 
+/** Sites that turn away a client with no name accept one that says plainly what it is, as name/version. */
+export const CLIENT_USER_AGENT = 'secondhand-mcp/0.8';
+
 export interface Marketplace {
   /** Unique identifier for this marketplace */
   readonly name: string;

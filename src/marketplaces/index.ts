@@ -11,6 +11,11 @@ import { SidelineSwapMarketplace } from './sidelineswap/index.js';
 import { PlayItAgainMarketplace } from './playitagain/index.js';
 import { GeartradeMarketplace } from './geartrade/index.js';
 import { JawaMarketplace } from './jawa/index.js';
+import { OfferUpMarketplace } from './offerup.js';
+import { KslMarketplace } from './ksl.js';
+import { AbeBooksMarketplace } from './abebooks.js';
+import { ShopifyMarketplace, storeHosts } from './shopify.js';
+import { ShopMarketplace } from './shop.js';
 import { findChrome } from '../browser.js';
 
 export { Marketplace, BaseMarketplace } from './base.js';
@@ -22,6 +27,11 @@ export { SidelineSwapMarketplace } from './sidelineswap/index.js';
 export { PlayItAgainMarketplace } from './playitagain/index.js';
 export { GeartradeMarketplace } from './geartrade/index.js';
 export { JawaMarketplace } from './jawa/index.js';
+export { OfferUpMarketplace } from './offerup.js';
+export { KslMarketplace } from './ksl.js';
+export { AbeBooksMarketplace } from './abebooks.js';
+export { ShopifyMarketplace } from './shopify.js';
+export { ShopMarketplace } from './shop.js';
 
 // Registry of all available marketplaces
 const marketplaces: Map<string, Marketplace> = new Map();
@@ -39,6 +49,11 @@ const optInMarketplaces: Record<string, () => Marketplace> = {
   playitagain: () => new PlayItAgainMarketplace(),
   geartrade: () => new GeartradeMarketplace(),
   jawa: () => new JawaMarketplace(),
+  offerup: () => new OfferUpMarketplace(),
+  ksl: () => new KslMarketplace(),
+  abebooks: () => new AbeBooksMarketplace(),
+  shopify: () => new ShopifyMarketplace(),
+  shop: () => new ShopMarketplace(),
 };
 
 const allMarketplaces = { ...defaultMarketplaces, ...optInMarketplaces };
@@ -61,6 +76,10 @@ export function initializeMarketplaces(): void {
     }
     if (name === 'depop' && !findChrome()) {
       console.error('Depop marketplace enabled but Chrome/Chromium not found — skipping');
+      continue;
+    }
+    if (name === 'shopify' && storeHosts(process.env.SHOPIFY_STORES).length === 0) {
+      console.error('Shopify marketplace enabled but SHOPIFY_STORES names no store hostnames — skipping');
       continue;
     }
     registerMarketplace(factory());

@@ -110,10 +110,24 @@ describe('initializeMarketplaces', () => {
     expect(byDefault.listMarketplaceNames()).not.toContain('geartrade');
     expect(byDefault.listMarketplaceNames()).not.toContain('jawa');
 
-    const named = await loadRegistry({ marketplaces: 'facebook,sidelineswap,playitagain,geartrade,jawa' });
+    const named = await loadRegistry({ marketplaces: 'facebook,sidelineswap,playitagain,geartrade,jawa,offerup,ksl,abebooks,shop' });
     named.initializeMarketplaces();
-    expect(named.listMarketplaceNames()).toEqual(['facebook', 'sidelineswap', 'playitagain', 'geartrade', 'jawa']);
+    expect(named.listMarketplaceNames()).toEqual(['facebook', 'sidelineswap', 'playitagain', 'geartrade', 'jawa', 'offerup', 'ksl', 'abebooks', 'shop']);
     expect(warnings).toEqual([]);
+  });
+
+  it('registers shopify only when SHOPIFY_STORES names a store', async () => {
+    vi.stubEnv('SHOPIFY_STORES', undefined as unknown as string);
+    const without = await loadRegistry({ marketplaces: 'shopify,facebook' });
+    without.initializeMarketplaces();
+    expect(without.listMarketplaceNames()).toEqual(['facebook']);
+    expect(warnings.join('\n')).toContain('SHOPIFY_STORES');
+
+    const withStores = await loadRegistry({ marketplaces: 'shopify' });
+    vi.stubEnv('SHOPIFY_STORES', 'shop.example.com');
+    withStores.initializeMarketplaces();
+    expect(withStores.listMarketplaceNames()).toEqual(['shopify']);
+    vi.unstubAllEnvs();
   });
 
   it('skips ebay when only one of the two credentials is present', async () => {

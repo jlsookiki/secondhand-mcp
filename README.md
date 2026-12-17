@@ -30,6 +30,10 @@ Works with Claude Desktop, Claude Code, Cursor, and other clients that run MCP s
 | Poshmark | No | No browser needed |
 | SidelineSwap | No | Used sporting gear; opt-in via `MARKETPLACES` |
 | Jawa | No | Used PC hardware (jawa.gg); opt-in via `MARKETPLACES` |
+| OfferUp | No | Local listings near where the server runs; opt-in via `MARKETPLACES` |
+| KSL Classifieds | No | Local classifieds for Utah and its neighbors; opt-in via `MARKETPLACES` |
+| AbeBooks | No | Used and rare books; opt-in via `MARKETPLACES` |
+| Shopify stores | No | Any Shopify storefront named in `SHOPIFY_STORES`; opt-in via `MARKETPLACES` |
 | Play It Again Sports | No | New and used sporting goods from store inventory; opt-in via `MARKETPLACES` |
 | Geartrade | No | Used outdoor and ski gear; opt-in via `MARKETPLACES` |
 
@@ -99,9 +103,13 @@ By default Facebook, eBay, Depop and Poshmark are enabled. To choose which are a
 }
 ```
 
-Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`
+Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`
 
-SidelineSwap, Play It Again Sports, Geartrade and Jawa are only enabled when listed here.
+SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, AbeBooks, Shopify stores and Shop are only enabled when listed here.
+
+`shopify` also needs `SHOPIFY_STORES`, a comma-separated list of storefront hostnames to search, for example `SHOPIFY_STORES=www.theproscloset.com,shop.rebag.com`. Any store built on Shopify works without code changes.
+
+`shop` searches every Shopify store at once through Shopify's public Shop catalog, limited to products merchants mark as secondhand. It needs no account or key. Merchants apply that label loosely, so rentals appear among the results, and it returns one page of up to 50.
 
 ### eBay API Keys
 
@@ -147,7 +155,7 @@ Search for items across marketplaces.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `query` | Yes | | Search terms |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, or `all` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`, or `all` |
 | `location` | No | `san francisco` | City to search in (Facebook only) |
 | `radiusMiles` | No | `25` | Search radius in miles, up to 500 (Facebook only) |
 | `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
@@ -182,7 +190,7 @@ Get full details for a specific listing using an ID from search results.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `listingId` | Yes | | Listing ID from search results; for eBay also a listing link or a Share link (`ebay.us`, `ebay.io`) |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, or `jawa`; not needed for an eBay link or an id like `ebay:123` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `ksl`, or `shopify`; not needed for an eBay link or an id like `ebay:123` |
 | `options` | No | | eBay only: the options wanted from a listing sold in several, e.g. `{"Size": ["L"]}` |
 
 **Data returned per marketplace:**
@@ -230,6 +238,14 @@ Useful for research-style clients that expect these standard tool names; for fil
 
 **Jawa** — Reads the JSON that jawa.gg's search and product pages embed, so no browser is needed. Supports price, condition, numeric category IDs, sort, sold listings and offset. Prices are USD; shipping and a delivered total are shown when the seller set a flat rate for the contiguous US.
 
+**OfferUp** — Reads the JSON embedded in OfferUp's search page. Supports price, radius, new condition and newest or price sort. OfferUp is local and works out the area from the network location of the machine running this server, so `location` has no effect.
+
+**KSL Classifieds** — Reads the data KSL streams into its search and listing pages. Supports price, new condition and price sort, and leaves wanted ads out. Listing details include the description, every photo, condition and the seller's name.
+
+**AbeBooks** — Reads the schema.org list in AbeBooks' search page, plus the condition grade and shipping price shown beside each result, so listings carry a delivered total. Supports price, new or used, price sort and offset.
+
+**Shopify stores** — Uses the two Ajax API endpoints every Shopify storefront answers: predictive search and a single product. Listing ids name the store, as in `www.theproscloset.com/some-product-handle`. Price bounds are applied to the results, because predictive search has no price filter.
+
 **Play It Again Sports** — Reads the product data embedded in the storefront's search and product pages, so no browser is needed. Supports price, new/used condition, sort and offset. Prices are in the store's currency (USD or CAD) before shipping and tax; price bounds only match US stores.
 
 **Geartrade** — Reads Geartrade's Shopify storefront, so no browser is needed. Supports price, condition, brand, product type, size, price sort and offset. Prices are USD asking prices before shipping and tax.
@@ -256,6 +272,10 @@ npm run build
 - **Depop**: Requires Chrome/Chromium installed; slower than Facebook/eBay (~5s per search)
 - **Poshmark**: Undocumented web app endpoint, so it may break if Poshmark changes it
 - **SidelineSwap**: Undocumented storefront endpoints, so it may break if SidelineSwap changes them
+- **OfferUp**: Reads data embedded in the search page, so it may break if the site changes; OfferUp chooses the area from the server's network location, only the first page of results is available, and there are no listing details
+- **KSL Classifieds**: Reads data streamed into the page, so it may break if the site changes; only the first page of results (about a dozen) is available
+- **AbeBooks**: Reads markup in the search page, so it may break if the site changes; AbeBooks throttles a client that searches often, and there are no listing details
+- **Shopify stores**: Predictive search returns at most 10 products a store and does not report the store's currency
 - **Jawa**: Reads data embedded in jawa.gg's pages, so it may break if the site changes them; searches at most five pages of 20 listings
 - **Play It Again Sports**: Reads data embedded in the storefront's pages, so it may break if the site changes them; searches at most ten pages of 12 products
 - **Geartrade**: Reads storefront pages, so it may break if Geartrade changes its theme
