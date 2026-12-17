@@ -341,4 +341,45 @@ describe('ThriftBooks', () => {
     fetchMock.mockResolvedValueOnce(html('<html>blocked</html>'));
     expect((await new ThriftBooksMarketplace().search({ query: 'dune' })).error).toContain('unexpected search page');
   });
+
+  it('reads every copy in stock from a work page, cheapest first', async () => {
+    const copy = (name: string, idIq: number | null, price: number | null, quantity = 2) => ({ name, idIq, isbn: '0441172717', price, quantity, isExLibrary: idIq === 12 });
+    const data = {
+      work: { idWork: 1, title: 'Dune', cleanUrl: 'dune_frank-herbert', synopsis: '<p>A desert planet.</p>', imageUrlLarge: 'https://i.thriftbooks.com/api/imagehandler/l/A.jpeg', totalEditions: 141, lowestEditionPrice: 5.09 },
+      authors: [{ name: 'Frank Herbert' }],
+      formats: [
+        { name: 'Paperback', conditions: [copy('Like New', null, null, 0), copy('Good', 11, 7.89)] },
+        { name: 'Hardcover', conditions: [copy('Acceptable', 12, 6.5), copy('New', 13, 21)] },
+      ],
+    };
+    fetchMock.mockResolvedValueOnce(html(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { data } } })}</script>`));
+
+    const details = await new ThriftBooksMarketplace().getListingDetails('https://www.thriftbooks.com/w/anything/1/#isbn=0441172717');
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://www.thriftbooks.com/w/x/1/');
+    expect(details).toMatchObject({
+      id: '1',
+      url: 'https://www.thriftbooks.com/w/dune_frank-herbert/1/',
+      title: 'Dune',
+      price: '$6.50',
+      condition: 'Acceptable (ex-library)',
+      availability: 'available',
+      description: 'by Frank Herbert\n\nA desert planet.\n\n141 editions in all, from $5.09; listed here is the copy ThriftBooks offers first in each format and condition.',
+      optionCount: 3,
+      optionValues: { Format: ['Hardcover', 'Paperback'], Condition: ['Acceptable (ex-library)', 'Good', 'New'] },
+      priceRange: { low: '$6.50', high: '$21.00' },
+    });
+    expect(details.options!.map((option) => [option.id, option.url])).toEqual([
+      ['12', 'https://www.thriftbooks.com/w/dune_frank-herbert/1/?isbn=0441172717&idiq=12'],
+      ['11', 'https://www.thriftbooks.com/w/dune_frank-herbert/1/?isbn=0441172717&idiq=11'],
+      ['13', 'https://www.thriftbooks.com/w/dune_frank-herbert/1/?isbn=0441172717&idiq=13'],
+    ]);
+  });
+
+  it('rejects IDs that are not works and pages for another work', async () => {
+    const market = new ThriftBooksMarketplace();
+    await expect(market.getListingDetails('dune')).rejects.toThrow('IDs are numbers');
+    fetchMock.mockResolvedValueOnce(html('<html></html>'));
+    await expect(market.getListingDetails('7')).rejects.toThrow('listing 7 not found');
+  });
 });

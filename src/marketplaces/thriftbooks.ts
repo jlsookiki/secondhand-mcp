@@ -7,12 +7,15 @@
  *
  * The page only ever serves the 50 most popular matches; its own price, condition and
  * sort controls run in the browser. So those are applied here, to that one page.
- * There are no listing details.
+ *
+ * Listing details come from the work's own page, whose Next.js state lists every
+ * format and condition in stock, each with the copy ThriftBooks offers first.
  */
 
+import { convert } from 'html-to-text';
 import { BaseMarketplace, CLIENT_USER_AGENT } from './base.js';
 import { jsonAfter } from './ksl.js';
-import { Listing, SearchParams, SearchResult } from '../types.js';
+import { Listing, ListingDetails, ListingOption, SearchParams, SearchResult } from '../types.js';
 
 const SITE = 'https://www.thriftbooks.com';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -88,6 +91,92 @@ export function workListing(work: Work): Listing | undefined {
   };
 }
 
+/** The parts of a work page this adapter reads. */
+interface Copy {
+  name?: string;
+  idIq?: number | null;
+  isbn?: string;
+  price?: number | null;
+  quantity?: number;
+  isExLibrary?: boolean | null;
+  hasNoDustJacket?: boolean | null;
+}
+
+interface WorkPage {
+  work?: { idWork?: number; title?: string; cleanUrl?: string; synopsis?: string; imageUrlLarge?: string; totalEditions?: number; lowestEditionPrice?: number };
+  authors?: { name?: string }[];
+  formats?: { name?: string; conditions?: Copy[] }[];
+}
+
+/** A work's ID from the ID itself or from a thriftbooks.com/w/ URL. */
+export function workIdFrom(input: string): string | undefined {
+  return input.trim().match(/^(\d+)$|thriftbooks\.com\/w\/[^/]+\/(\d+)/)?.slice(1).find(Boolean);
+}
+
+/** The page's work, or undefined when the page carries none. */
+export function pageWork(html: string): WorkPage | undefined {
+  const state = jsonAfter(html, '<script id="__NEXT_DATA__" type="application/json">') as { props?: { pageProps?: { data?: WorkPage } } } | undefined;
+  return state?.props?.pageProps?.data;
+}
+
+export function workDetails(page: WorkPage, id: string): ListingDetails {
+  const work = page.work ?? {};
+  const url = `${SITE}/w/${encodeURIComponent(work.cleanUrl ?? 'x')}/${id}/`;
+  const usd = (price: number) => `$${price.toFixed(2)}`;
+
+  // Conditions with nothing in stock are still listed, with no price and no copies.
+  const options: ListingOption[] = (page.formats ?? [])
+    .flatMap((format) =>
+      (format.conditions ?? []).flatMap((copy): ListingOption[] => {
+        if (!copy.idIq || !copy.name || !copy.quantity || typeof copy.price !== 'number' || copy.price <= 0) return [];
+        const flaws = [copy.isExLibrary && 'ex-library', copy.hasNoDustJacket && 'no dust jacket'].filter(Boolean);
+        return [
+          {
+            id: String(copy.idIq),
+            aspects: { ...(format.name && { Format: format.name }), Condition: flaws.length > 0 ? `${copy.name} (${flaws.join(', ')})` : copy.name },
+            price: usd(copy.price),
+            priceNumeric: copy.price,
+            available: true,
+            url: `${url}?${new URLSearchParams({ ...(copy.isbn && { isbn: copy.isbn }), idiq: String(copy.idIq) })}`,
+          },
+        ];
+      })
+    )
+    .sort((a, b) => a.priceNumeric! - b.priceNumeric!);
+  const cheapest = options[0];
+  const dearest = options[options.length - 1];
+  const axes = ['Format', 'Condition'].filter((axis) => options.some((option) => option.aspects[axis]));
+
+  const authors = (page.authors ?? []).map((author) => author.name).filter(Boolean);
+  const editions = work.totalEditions ?? 0;
+  const description = [
+    authors.length > 0 && `by ${authors.join(', ')}`,
+    work.synopsis && convert(work.synopsis, { wordwrap: false }).trim(),
+    // ponytail: one copy per format and condition, as the page shows; follow the all-editions page if someone needs every edition.
+    editions > 1 && `${editions} editions in all${work.lowestEditionPrice ? `, from ${usd(work.lowestEditionPrice)}` : ''}; listed here is the copy ThriftBooks offers first in each format and condition.`,
+  ].filter(Boolean);
+
+  return {
+    id,
+    url,
+    title: work.title?.trim(),
+    ...(cheapest && { price: cheapest.price, priceNumeric: cheapest.priceNumeric, condition: cheapest.aspects.Condition }),
+    availability: cheapest ? 'available' : 'unavailable',
+    images: work.imageUrlLarge?.startsWith('https://') ? [work.imageUrlLarge] : [],
+    seller: 'ThriftBooks',
+    ...(description.length > 0 && { description: description.join('\n\n') }),
+    ...(options.length > 1 && {
+      optionAxes: axes,
+      optionValues: Object.fromEntries(axes.map((axis) => [axis, [...new Set(options.map((option) => option.aspects[axis]).filter(Boolean))]])),
+      ...(dearest.priceNumeric! > cheapest.priceNumeric! && {
+        priceRange: { low: cheapest.price!, high: dearest.price!, lowNumeric: cheapest.priceNumeric, highNumeric: dearest.priceNumeric },
+      }),
+      options,
+      optionCount: options.length,
+    }),
+  };
+}
+
 function wanted(listing: Listing, params: SearchParams): boolean {
   const price = listing.priceNumeric ?? 0;
   if (price < (params.minPrice ?? 0) || price > (params.maxPrice ?? Infinity)) return false;
@@ -103,12 +192,7 @@ export class ThriftBooksMarketplace extends BaseMarketplace {
 
   async search(params: SearchParams): Promise<SearchResult> {
     try {
-      const response = await fetch(searchUrl(params), {
-        headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      if (!response.ok) throw new Error(`ThriftBooks returned ${response.status}`);
-      const store = pageStore(await response.text());
+      const store = pageStore(await this.page(searchUrl(params)));
       if (!store) throw new Error('ThriftBooks returned an unexpected search page');
 
       const listings = store.works!
@@ -130,5 +214,21 @@ export class ThriftBooksMarketplace extends BaseMarketplace {
     } catch (failure) {
       return this.createError(`ThriftBooks search failed: ${failure instanceof Error ? failure.message : failure}`);
     }
+  }
+
+  async getListingDetails(input: string): Promise<ListingDetails> {
+    const id = workIdFrom(input);
+    if (!id) throw new Error('ThriftBooks listing IDs are numbers; a thriftbooks.com/w/ URL also works');
+
+    // The ID alone decides the page; ThriftBooks redirects to the right title in the URL.
+    const page = pageWork(await this.page(new URL(`/w/x/${id}/`, SITE)));
+    if (String(page?.work?.idWork) !== id) throw new Error(`ThriftBooks listing ${id} not found`);
+    return workDetails(page!, id);
+  }
+
+  private async page(url: URL): Promise<string> {
+    const response = await fetch(url, { headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`ThriftBooks returned ${response.status}`);
+    return response.text();
   }
 }

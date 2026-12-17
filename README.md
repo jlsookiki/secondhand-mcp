@@ -111,7 +111,7 @@ SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, A
 
 `shop` searches every Shopify store at once through Shopify's public Shop catalog, limited to products merchants mark as secondhand. It needs no account or key. Merchants apply that label loosely, so rentals appear among the results, and it returns one page of up to 50.
 
-`thriftbooks` reads the 50 most popular matches for a query, which is all the ThriftBooks search page serves; price bounds, condition and price sorting apply within those.
+`thriftbooks` reads the 50 most popular matches for a query, which is all the ThriftBooks search page serves; price bounds, condition and price sorting apply within those. Listing details show the copy ThriftBooks offers first in each format and condition, with its price.
 
 ### eBay API Keys
 
