@@ -1,0 +1,194 @@
+{
+  "products": [
+    {
+      "id": 154841,
+      "name": "🖤🤍 WINTERTUX Gaming PC | RTX 3080 TI | Ryzen 7 5800X | 32GB RAM | 1TB NVME | FREE SHIPPING",
+      "price": 157900,
+      "original_price": 157900,
+      "condition": "used-good",
+      "description": "This Gaming PC build pairs the 8-core **Ryzen 7 5800X** with the raytracing **RTX 3080 TI 12GB**. It's a well-balanced setup that delivers **ELITE gaming performance**. Built for **1080p and 1440p** g",
+      "url": "/product/154841/wintertux-gaming-pc-or-rtx-3080-ti-or-ryzen-7-5800x-or-32gb-ram-or-1tb-nvme-or-free-shipping",
+      "is_sold_out": false,
+      "published_at": "2026-12-13T15:40:29.819Z",
+      "images": {
+        "ids": [
+          "production-listing-8c9e4ce6b2569d923476a4fa50ff2aaf",
+          "production-listing-81a4294f80bbafbb94daa85d3e38e561",
+          "production-listing-cecfadbc1823c4e61576dd4db840915a",
+          "production-listing-6b61a567aed3228797bc89b67a11384e"
+        ],
+        "source": "cloudflare_images"
+      },
+      "user": {
+        "store_name": "Ctrl+Alt+Elite PC",
+        "displayed_name": "Ctrl+Alt+Elite PC"
+      },
+      "regional_shipping_rates": {
+        "US-AK": {
+          "price": null,
+          "enabled": false
+        },
+        "US-HI": {
+          "price": null,
+          "enabled": false
+        },
+        "US-CONUS": {
+          "price": 0,
+          "enabled": true
+        }
+      },
+      "specs": {
+        "CPU Brand": "AMD",
+        "CPU Series": "Ryzen 7",
+        "CPU Model": "Ryzen 7 5800X",
+        "CPU Socket": "AM4",
+        "CPU Core Count": "8 cores",
+        "GPU Chipset": "NVIDIA",
+        "GPU Brand": "EVGA",
+        "GPU Series": "GeForce RTX 3080 Ti",
+        "Memory Capacity": "32GB",
+        "Memory Type": "DDR4",
+        "Memory Number of Modules": "2",
+        "Internal Storage Capacity": "1TB",
+        "Internal Storage Interface": "NVMe SSD",
+        "Motherboard Form Factor": "ATX",
+        "Motherboard Networking": "Ethernet and Wi-Fi",
+        "Case Brand": "Other",
+        "Case Form Factor": "Mid-Tower",
+        "Case Color": "Black",
+        "Power Supply Wattage": "1000W",
+        "Lighting RGB Option": "Addressable"
+      }
+    },
+    {
+      "id": 154940,
+      "name": "RESURRECTION GeForce RTX 3080 Custom Gaming PC - Ryzen 5 5500F, 16GB RAM",
+      "price": 129900,
+      "original_price": 129900,
+      "condition": "used",
+      "description": "**UPGRADES MESSAGE BEFORE YOU BUY**\n1. ADD 16 GB of RAM: $120. This adds 2 sticks \n2. Upgrade your drive to a 2 TB drive and leave a slot open for $170\n3. ADD a 1 TB Gen 4 drive to the open slot for $",
+      "url": "/product/154940/resurrection-geforce-rtx-3080-custom-gaming-pc-ryzen-5-5500f-16gb-ram",
+      "is_sold_out": false,
+      "published_at": "2026-12-15T02:39:49.967Z",
+      "images": {
+        "ids": [
+          "production-listing-2be0c8dbde72daadb578f7efab4327ed",
+          "production-listing-83ddb4806da65148298b2d55b67c10f4",
+          "production-listing-9bb33db27d015fe6a498cc19c3673e77",
+          "production-listing-37a5a4b29741bfaa0611c7784a15e959",
+          "production-listing-f80adcebd740d7f8572462f822c9e453",
+          "production-listing-9bf7c99f7b7777969f687c508121e56b",
+          "production-listing-dc9151a8512577fc0ed5b18bba270d0f",
+          "production-listing-6652c03ba6526757433f80315a7abc80"
+        ],
+        "source": "cloudflare_images"
+      },
+      "user": {
+        "store_name": "Northern Lights Custom PC & Service LLC.",
+        "displayed_name": "Northern Lights Custom PC & Service LLC."
+      },
+      "regional_shipping_rates": {
+        "US-AK": {
+          "price": 20000,
+          "enabled": true
+        },
+        "US-HI": {
+          "price": 20000,
+          "enabled": true
+        },
+        "US-CONUS": {
+          "price": 5000,
+          "enabled": true
+        }
+      },
+      "specs": {
+        "CPU Brand": "AMD",
+        "CPU Series": "Ryzen 5",
+        "CPU Model": "Ryzen 5 5500F",
+        "CPU Socket": "AM4",
+        "CPU Core Count": "6 cores",
+        "CPU Cooler Brand": "Thermalright",
+        "CPU Cooler Type": "Air",
+        "CPU Cooler Socket": "Multiple Intel and AMD",
+        "GPU Chipset": "NVIDIA",
+        "GPU Brand": "Gigabyte",
+        "GPU Series": "GeForce RTX 3080",
+        "GPU Memory": "10GB",
+        "Memory Capacity": "16GB",
+        "Memory Brand": "Teamgroup",
+        "Memory Type": "DDR4",
+        "Memory Number of Modules": "2",
+        "Memory Form Factor": "DIMM (Desktop)",
+        "Internal Storage Capacity": "1TB",
+        "Internal Storage Interface": "NVMe SSD",
+        "Internal Storage Form Factor": "M.2",
+        "Internal Storage Brand": "Other",
+        "Motherboard Brand": "Gigabyte",
+        "Motherboard Form Factor": "Micro-ATX",
+        "Motherboard Networking": "Ethernet and Wi-Fi",
+        "Case Brand": "Other",
+        "Case Form Factor": "Mid-Tower",
+        "Power Supply Brand": "Raidmax",
+        "Power Supply Wattage": "850W",
+        "Power Supply Form Factor": "ATX"
+      }
+    },
+    {
+      "id": 144336,
+      "name": "SAME DAY SHIP!\\ NV-01 / RTX 3080 Intel Core i7 12700F 1TB 32GB Windows 11 Workstation Gaming PC",
+      "price": 138401,
+      "original_price": 138401,
+      "condition": "bnob",
+      "description": "**All PCs feature easy-to-access, upgradeable storage compartments, making upgrades beginner-friendly. We also have dedicated response personnel ready to provide prompt assistance whenever you need he",
+      "url": "/product/144336/same-day-ship-nv-01-rtx-3080-intel-core-i7-12700f-1tb-32gb-windows-11-workstation-gaming-pc",
+      "is_sold_out": false,
+      "published_at": "2026-12-16T13:28:23.108Z",
+      "images": {
+        "ids": [
+          "production-listing-95c7568d1504ae3963524f75d1dfd52b",
+          "production-listing-eebe13f2e94f91870970fdea16f4fe2b"
+        ],
+        "source": "cloudflare_images"
+      },
+      "user": {
+        "store_name": "RIGFORM",
+        "displayed_name": "RIGFORM"
+      },
+      "regional_shipping_rates": null,
+      "specs": {
+        "CPU Brand": "Intel",
+        "CPU Series": "Core i7",
+        "CPU Model": "Core i7-12700F",
+        "CPU Socket": "LGA 1700",
+        "CPU Core Count": "12 cores",
+        "CPU Cooler Brand": "Other",
+        "CPU Cooler Type": "AIO",
+        "CPU Cooler Socket": "LGA 1700",
+        "GPU Chipset": "NVIDIA",
+        "GPU Brand": "NVIDIA",
+        "GPU Series": "GeForce RTX 3080",
+        "GPU Memory": "10GB",
+        "Memory Capacity": "32GB",
+        "Memory Brand": "Teamgroup",
+        "Memory Type": "DDR4",
+        "Memory Number of Modules": "2",
+        "Memory Form Factor": "DIMM (Desktop)",
+        "Internal Storage Capacity": "1TB",
+        "Internal Storage Interface": "NVMe SSD",
+        "Internal Storage Form Factor": "M.2",
+        "Internal Storage Brand": "Other",
+        "Motherboard Brand": "Other",
+        "Motherboard Form Factor": "ATX",
+        "Motherboard Networking": "Ethernet and Wi-Fi",
+        "Case Brand": "Thermaltake",
+        "Case Form Factor": "Full-Tower",
+        "Case Color": "Black",
+        "Power Supply Brand": "Other",
+        "Power Supply Wattage": "700W",
+        "Power Supply Form Factor": "ATX",
+        "Lighting RGB Option": "Addressable"
+      }
+    }
+  ],
+  "total": 43
+}

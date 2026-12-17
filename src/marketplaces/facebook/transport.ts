@@ -1,3 +1,4 @@
+import { politeFetch } from '../base.js';
 import { ProxyAgent } from 'undici';
 import { GraphQLResponse } from './wire.js';
 
@@ -85,7 +86,7 @@ export async function fetchGraphQL<T>(docId: string, variables: string): Promise
 }
 
 async function attemptGraphQL<T>(body: URLSearchParams, timeoutMs: number): Promise<GraphQLResponse<T>> {
-  const response = await fetch(GRAPHQL_URL, {
+  const response = await politeFetch(GRAPHQL_URL, {
     method: 'POST',
     headers: GRAPHQL_HEADERS,
     body: body.toString(),
@@ -119,7 +120,7 @@ export async function fetchSearchPage(url: string): Promise<string> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= PAGE_ATTEMPTS; attempt++) {
     try {
-      const response = await fetch(url, {
+      const response = await politeFetch(url, {
         headers: SEARCH_PAGE_HEADERS,
         signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
         // @ts-ignore — dispatcher is a Node.js/undici-specific fetch option

@@ -1,0 +1,60 @@
+{
+  "id": 154841,
+  "name": "🖤🤍 WINTERTUX Gaming PC | RTX 3080 TI | Ryzen 7 5800X | 32GB RAM | 1TB NVME | FREE SHIPPING",
+  "price": 157900,
+  "original_price": 157900,
+  "condition": "used-good",
+  "description": "This Gaming PC build pairs the 8-core **Ryzen 7 5800X** with the raytracing **RTX 3080 TI 12GB**. It's a well-balanced setup that delivers **ELITE gaming performance**. Built for **1080p and 1440p** g",
+  "url": "/product/154841/wintertux-gaming-pc-or-rtx-3080-ti-or-ryzen-7-5800x-or-32gb-ram-or-1tb-nvme-or-free-shipping",
+  "is_sold_out": false,
+  "published_at": "2026-12-13T15:40:29.819Z",
+  "images": {
+    "ids": [
+      "production-listing-8c9e4ce6b2569d923476a4fa50ff2aaf",
+      "production-listing-81a4294f80bbafbb94daa85d3e38e561",
+      "production-listing-cecfadbc1823c4e61576dd4db840915a",
+      "production-listing-6b61a567aed3228797bc89b67a11384e"
+    ],
+    "source": "cloudflare_images"
+  },
+  "user": {
+    "store_name": "Ctrl+Alt+Elite PC",
+    "displayed_name": "Ctrl+Alt+Elite PC"
+  },
+  "regional_shipping_rates": {
+    "US-AK": {
+      "price": null,
+      "enabled": false
+    },
+    "US-HI": {
+      "price": null,
+      "enabled": false
+    },
+    "US-CONUS": {
+      "price": 0,
+      "enabled": true
+    }
+  },
+  "specs": {
+    "CPU Brand": "AMD",
+    "CPU Series": "Ryzen 7",
+    "CPU Model": "Ryzen 7 5800X",
+    "CPU Socket": "AM4",
+    "CPU Core Count": "8 cores",
+    "GPU Chipset": "NVIDIA",
+    "GPU Brand": "EVGA",
+    "GPU Series": "GeForce RTX 3080 Ti",
+    "Memory Capacity": "32GB",
+    "Memory Type": "DDR4",
+    "Memory Number of Modules": "2",
+    "Internal Storage Capacity": "1TB",
+    "Internal Storage Interface": "NVMe SSD",
+    "Motherboard Form Factor": "ATX",
+    "Motherboard Networking": "Ethernet and Wi-Fi",
+    "Case Brand": "Other",
+    "Case Form Factor": "Mid-Tower",
+    "Case Color": "Black",
+    "Power Supply Wattage": "1000W",
+    "Lighting RGB Option": "Addressable"
+  }
+}

@@ -5,7 +5,7 @@
  * No credentials or browser needed. Prices are in the store's own currency (USD or CAD), before shipping and tax.
  */
 
-import { BaseMarketplace } from '../base.js';
+import { BaseMarketplace, politeFetch } from '../base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../../types.js';
 import { isInStock, pageData, productDetails, productPath, resultCount, SITE, summaryListing } from './parse.js';
 import { hasListingFilters, matchesFilters, searchUrl } from './query.js';
@@ -70,7 +70,7 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
 
   private async get(url: URL, deadline?: AbortSignal): Promise<string> {
     const timeouts = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(deadline ? [deadline] : [])];
-    const response = await fetch(url, { headers: { Accept: 'text/html' }, signal: AbortSignal.any(timeouts) });
+    const response = await politeFetch(url, { headers: { Accept: 'text/html' }, signal: AbortSignal.any(timeouts) });
     if (!response.ok) throw new Error(`Play It Again Sports returned ${response.status}`);
     return response.text();
   }

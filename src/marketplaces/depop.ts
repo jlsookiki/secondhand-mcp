@@ -11,7 +11,7 @@
  * which change on every deploy.
  */
 
-import { BaseMarketplace } from './base.js';
+import { BaseMarketplace, politeTurn } from './base.js';
 import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
 import { newPage, rotateBrowser, withBrowserLock } from '../browser.js';
 import { Page } from 'puppeteer-core';
@@ -65,6 +65,7 @@ export class DepopMarketplace extends BaseMarketplace {
       let page: Page | undefined;
       try {
         page = await newPage();
+        await politeTurn(url);
         const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
         const status = resp?.status() ?? 0;
         const title = await page.title();
