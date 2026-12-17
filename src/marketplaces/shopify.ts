@@ -11,7 +11,7 @@
  */
 
 import { convert } from 'html-to-text';
-import { BaseMarketplace, CLIENT_USER_AGENT } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, politeFetch } from './base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../types.js';
 
 /** Shopify caps predictive search at 10 results. */
@@ -151,7 +151,7 @@ export class ShopifyMarketplace extends BaseMarketplace {
   }
 
   private async json(url: URL): Promise<unknown> {
-    const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const response = await politeFetch(url, { headers: { Accept: 'application/json', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`returned ${response.status}`);
     return response.json();
   }

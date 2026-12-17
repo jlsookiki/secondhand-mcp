@@ -5,7 +5,7 @@
  * its search and product pages embed. No credentials or browser needed. Prices are USD.
  */
 
-import { BaseMarketplace } from '../base.js';
+import { BaseMarketplace, politeFetch } from '../base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../../types.js';
 import { listingIdFrom, productDetails, productId, summaryListing } from './parse.js';
 import { PAGE_SIZE, searchQuery } from './query.js';
@@ -62,7 +62,7 @@ export class JawaMarketplace extends BaseMarketplace {
   }
 
   private async page(path: string): Promise<string> {
-    const response = await fetch(new URL(path, SITE), {
+    const response = await politeFetch(new URL(path, SITE), {
       headers: { Accept: 'text/html' },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

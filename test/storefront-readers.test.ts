@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AbeBooksMarketplace, pageListings, searchUrl as abeUrl } from '../src/marketplaces/abebooks.js';
 import { KslMarketplace, jsonAfter, listingIdFrom, searchUrl as kslUrl, streamedText } from '../src/marketplaces/ksl.js';
+import { politeFetch } from '../src/marketplaces/base.js';
 import { OfferUpMarketplace, searchUrl as offerupUrl } from '../src/marketplaces/offerup.js';
 import { ShopifyMarketplace, listingRef, storeHosts } from '../src/marketplaces/shopify.js';
 import { ShopMarketplace, catalogQuery } from '../src/marketplaces/shop.js';
@@ -13,10 +14,28 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('REQUEST_GAP_MS', '0');
 });
 
 const html = (body: string, status = 200) => new Response(body, { status });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+describe('politeFetch', () => {
+  it('spaces requests to one host and lets other hosts through', async () => {
+    vi.stubEnv('REQUEST_GAP_MS', '500');
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => html('ok'));
+
+    const calls = [politeFetch('https://spaced.example/1'), politeFetch('https://spaced.example/2'), politeFetch('https://other.example/1')];
+    await vi.advanceTimersByTimeAsync(499);
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(['https://spaced.example/1', 'https://other.example/1']);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await Promise.all(calls);
+    vi.useRealTimers();
+  });
+});
 
 describe('OfferUp', () => {
   const tile = (listingId: string, price: string | null, title = 'RTX 3080') => ({

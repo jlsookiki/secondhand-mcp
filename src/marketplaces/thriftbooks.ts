@@ -13,7 +13,7 @@
  */
 
 import { convert } from 'html-to-text';
-import { BaseMarketplace, CLIENT_USER_AGENT } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, politeFetch } from './base.js';
 import { jsonAfter } from './ksl.js';
 import { Listing, ListingDetails, ListingOption, SearchParams, SearchResult } from '../types.js';
 
@@ -227,7 +227,7 @@ export class ThriftBooksMarketplace extends BaseMarketplace {
   }
 
   private async page(url: URL): Promise<string> {
-    const response = await fetch(url, { headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const response = await politeFetch(url, { headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`ThriftBooks returned ${response.status}`);
     return response.text();
   }

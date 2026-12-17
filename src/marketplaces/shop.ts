@@ -10,7 +10,7 @@
  * show up alongside used goods.
  */
 
-import { BaseMarketplace } from './base.js';
+import { BaseMarketplace, politeFetch } from './base.js';
 import { Listing, SearchParams, SearchResult } from '../types.js';
 
 const ENDPOINT = 'https://mcp.shop.com/';
@@ -98,7 +98,7 @@ export class ShopMarketplace extends BaseMarketplace {
 
   async search(params: SearchParams): Promise<SearchResult> {
     try {
-      const response = await fetch(ENDPOINT, {
+      const response = await politeFetch(ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

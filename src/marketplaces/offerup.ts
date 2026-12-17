@@ -8,7 +8,7 @@
  * requests, so there are no listing details.
  */
 
-import { BaseMarketplace, CLIENT_USER_AGENT } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, politeFetch } from './base.js';
 import { Listing, SearchParams, SearchResult } from '../types.js';
 
 const SITE = 'https://offerup.com';
@@ -88,7 +88,7 @@ export class OfferUpMarketplace extends BaseMarketplace {
 
   async search(params: SearchParams): Promise<SearchResult> {
     try {
-      const response = await fetch(searchUrl(params), {
+      const response = await politeFetch(searchUrl(params), {
         headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

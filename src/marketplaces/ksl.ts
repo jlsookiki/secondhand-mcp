@@ -7,7 +7,7 @@
  * `location` is ignored because every listing is already regional; each one names its city.
  */
 
-import { BaseMarketplace, CLIENT_USER_AGENT } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, politeFetch } from './base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../types.js';
 
 const SITE = 'https://classifieds.ksl.com';
@@ -190,7 +190,7 @@ export class KslMarketplace extends BaseMarketplace {
   }
 
   private async page(url: string): Promise<string> {
-    const response = await fetch(url, { headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const response = await politeFetch(url, { headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`KSL returned ${response.status}`);
     return response.text();
   }

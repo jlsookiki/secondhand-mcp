@@ -7,6 +7,24 @@ import { SearchParams, SearchResult, LocationCoordinates } from '../types.js';
 /** Sites that turn away a client with no name accept one that says plainly what it is, as name/version. */
 export const CLIENT_USER_AGENT = 'secondhand-mcp/0.8';
 
+const DEFAULT_REQUEST_GAP_MS = 1000;
+const nextTurn = new Map<string, Promise<void>>();
+
+/**
+ * `fetch`, with requests to one host started at least REQUEST_GAP_MS apart (one second unless set),
+ * so a run of searches does not look like a burst and get this client throttled. Hosts do not wait on each other.
+ */
+export async function politeFetch(url: string | URL, init?: RequestInit): Promise<Response> {
+  const setting = Number(process.env.REQUEST_GAP_MS);
+  const gap = process.env.REQUEST_GAP_MS && setting >= 0 ? setting : DEFAULT_REQUEST_GAP_MS;
+  const host = new URL(url).hostname;
+  const turn = nextTurn.get(host) ?? Promise.resolve();
+  // ponytail: a fixed gap per host for this process; move to per-site budgets or backoff on 429 if one site needs more.
+  nextTurn.set(host, turn.then(() => new Promise((resolve) => setTimeout(resolve, gap))));
+  await turn;
+  return fetch(url, init);
+}
+
 export interface Marketplace {
   /** Unique identifier for this marketplace */
   readonly name: string;

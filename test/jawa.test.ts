@@ -20,6 +20,7 @@ let jawa: JawaMarketplace;
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('REQUEST_GAP_MS', '0');
   jawa = new JawaMarketplace();
 });
 

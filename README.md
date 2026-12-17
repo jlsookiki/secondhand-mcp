@@ -109,6 +109,8 @@ SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, A
 
 `shopify` also needs `SHOPIFY_STORES`, a comma-separated list of storefront hostnames to search, for example `SHOPIFY_STORES=www.theproscloset.com,shop.rebag.com`. Any store built on Shopify works without code changes.
 
+Requests to Jawa, OfferUp, KSL, AbeBooks, ThriftBooks, Shopify stores and Shop are started at least one second apart per site, so a run of searches does not get the server throttled. Set `REQUEST_GAP_MS` to change the gap, or to `0` to turn it off.
+
 `shop` searches every Shopify store at once through Shopify's public Shop catalog, limited to products merchants mark as secondhand. It needs no account or key. Merchants apply that label loosely, so rentals appear among the results, and it returns one page of up to 50.
 
 `thriftbooks` reads the 50 most popular matches for a query, which is all the ThriftBooks search page serves; price bounds, condition and price sorting apply within those. Listing details show the copy ThriftBooks offers first in each format and condition, with its price.

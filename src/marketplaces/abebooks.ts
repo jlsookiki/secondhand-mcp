@@ -7,7 +7,7 @@
  * carries the author, publisher, format and ISBN.
  */
 
-import { BaseMarketplace, CLIENT_USER_AGENT, parsePrice } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, parsePrice, politeFetch } from './base.js';
 import { Listing, SearchParams, SearchResult } from '../types.js';
 
 const SITE = 'https://www.abebooks.com';
@@ -142,7 +142,7 @@ export class AbeBooksMarketplace extends BaseMarketplace {
 
     try {
       for (let page = 0; page < MAX_PAGES && listings.length < limit; page++) {
-        const response = await fetch(searchUrl(params, start + page * PAGE_SIZE), {
+        const response = await politeFetch(searchUrl(params, start + page * PAGE_SIZE), {
           headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT },
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
