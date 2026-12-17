@@ -7,7 +7,7 @@
  * carries the author, publisher, format and ISBN.
  */
 
-import { BaseMarketplace, CLIENT_USER_AGENT, parsePrice, politeFetch } from './base.js';
+import { BaseMarketplace, CLIENT_USER_AGENT, noteReply, parsePrice, politeFetch } from './base.js';
 import { Listing, SearchParams, SearchResult } from '../types.js';
 
 const SITE = 'https://www.abebooks.com';
@@ -142,12 +142,16 @@ export class AbeBooksMarketplace extends BaseMarketplace {
 
     try {
       for (let page = 0; page < MAX_PAGES && listings.length < limit; page++) {
-        const response = await politeFetch(searchUrl(params, start + page * PAGE_SIZE), {
+        const url = searchUrl(params, start + page * PAGE_SIZE);
+        const response = await politeFetch(url, {
           headers: { Accept: 'text/html', 'User-Agent': CLIENT_USER_AGENT },
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         // AbeBooks answers 202 with a browser check when one client asks too often.
-        if (response.status === 202) throw new Error('AbeBooks is limiting requests from this client; try again later');
+        if (response.status === 202) {
+          noteReply(url, true);
+          throw new Error('AbeBooks is limiting requests from this client; try again later');
+        }
         if (!response.ok) throw new Error(`AbeBooks returned ${response.status}`);
         const html = await response.text();
         const rows = pageListings(html);

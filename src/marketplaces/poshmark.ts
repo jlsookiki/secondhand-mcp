@@ -5,7 +5,7 @@
  * loads, over plain HTTP. No browser and no authentication needed.
  */
 
-import { BaseMarketplace } from './base.js';
+import { BaseMarketplace, politeFetch } from './base.js';
 import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
 
 const MAX_ATTEMPTS = 2;
@@ -241,7 +241,7 @@ async function getJson<T>(url: string, read: (body: unknown) => T | null): Promi
   let lastError = 'no attempt made';
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const res = await fetch(url, { headers: REQUEST_HEADERS, signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
+      const res = await politeFetch(url, { headers: REQUEST_HEADERS, signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
       const text = await res.text();
       if (res.status === 200) {
         const value = read(JSON.parse(text));

@@ -5,7 +5,7 @@
  * Prices are USD asking prices before shipping and tax.
  */
 
-import { BaseMarketplace } from '../base.js';
+import { BaseMarketplace, politeFetch } from '../base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../../types.js';
 import { itemDetails, itemId, listingIdFrom, summaryListing } from './parse.js';
 import { ListingState, PAGE_SIZE, searchQuery } from './query.js';
@@ -94,7 +94,7 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
     const url = new URL(path, API_URL);
     if (query) url.search = query.toString();
     const timeouts = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(deadline ? [deadline] : [])];
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.any(timeouts) });
+    const response = await politeFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.any(timeouts) });
     if (!response.ok) throw new Error(`SidelineSwap returned ${response.status}`);
     return response.json();
   }

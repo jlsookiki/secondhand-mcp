@@ -109,7 +109,9 @@ SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, A
 
 `shopify` also needs `SHOPIFY_STORES`, a comma-separated list of storefront hostnames to search, for example `SHOPIFY_STORES=www.theproscloset.com,shop.rebag.com`. Any store built on Shopify works without code changes.
 
-Requests to Jawa, OfferUp, KSL, AbeBooks, ThriftBooks, Shopify stores and Shop are started at least one second apart per site, so a run of searches does not get the server throttled. Set `REQUEST_GAP_MS` to change the gap, or to `0` to turn it off.
+Requests to every marketplace are started at least one second apart per site, so a run of searches does not get the server throttled. Set `REQUEST_GAP_MS` to change the gap, or to `0` to turn it off.
+
+If a marketplace still answers that it is being asked too often (HTTP 429 or 503, or the AbeBooks browser check), the server backs off from that site alone: the next request waits one second, and the wait doubles with each throttled reply in a row, up to a minute. A site's `Retry-After` is honored, and the first normal reply clears the wait. A wait longer than five seconds fails the search with a message saying when to try again. Set `REQUEST_BACKOFF_MS` to change the starting wait, or to `0` to turn this off.
 
 `shop` searches every Shopify store at once through Shopify's public Shop catalog, limited to products merchants mark as secondhand. It needs no account or key. Merchants apply that label loosely, so rentals appear among the results, and it returns one page of up to 50.
 

@@ -6,7 +6,7 @@
  * Docs: https://developer.ebay.com/api-docs/buy/browse/overview.html
  */
 
-import { BaseMarketplace } from '../base.js';
+import { BaseMarketplace, politeFetch } from '../base.js';
 import { SearchParams, SearchResult, Listing, ListingDetails, OptionFilter } from '../../types.js';
 import { EbayToken } from './auth.js';
 import { marketplaceCurrency } from './currency.js';
@@ -160,7 +160,7 @@ export class EbayMarketplace extends BaseMarketplace {
   }
 
   private browse(path: string, token: string): Promise<Response> {
-    return fetch(`${BROWSE_API_URL}${path}`, {
+    return politeFetch(`${BROWSE_API_URL}${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         'X-EBAY-C-MARKETPLACE-ID': this.marketplaceId,

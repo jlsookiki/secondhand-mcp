@@ -5,7 +5,7 @@
  * Prices are USD asking prices before shipping and tax.
  */
 
-import { BaseMarketplace } from '../base.js';
+import { BaseMarketplace, politeFetch } from '../base.js';
 import { Listing, ListingDetails, SearchParams, SearchResult } from '../../types.js';
 import { Card, cardListing, listingRefFrom, productDetails, productFrom, productListings, searchPage } from './parse.js';
 import { PAGE_SIZE, SITE, searchUrl, storefrontConditions } from './query.js';
@@ -91,7 +91,7 @@ export class GeartradeMarketplace extends BaseMarketplace {
 
   private async get(url: URL, deadline: AbortSignal | undefined, accept: string): Promise<string> {
     const timeouts = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(deadline ? [deadline] : [])];
-    const response = await fetch(url, { headers: { Accept: accept }, signal: AbortSignal.any(timeouts) });
+    const response = await politeFetch(url, { headers: { Accept: accept }, signal: AbortSignal.any(timeouts) });
     if (!response.ok) throw new Error(`Geartrade returned ${response.status}`);
     return response.text();
   }

@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
+    env: { REQUEST_GAP_MS: '0', REQUEST_BACKOFF_MS: '0' },
     restoreMocks: true,
     unstubGlobals: true,
     unstubEnvs: true,

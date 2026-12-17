@@ -14,7 +14,6 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
-  vi.stubEnv('REQUEST_GAP_MS', '0');
 });
 
 const html = (body: string, status = 200) => new Response(body, { status });
@@ -34,6 +33,42 @@ describe('politeFetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     await Promise.all(calls);
     vi.useRealTimers();
+  });
+
+  it('makes a throttling host wait twice as long each time, and clears once it answers', async () => {
+    vi.stubEnv('REQUEST_BACKOFF_MS', '1000');
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => html('ok'));
+    // Replies in the order the requests go out: busy, calm, then busy again once its wait is over.
+    fetchMock.mockResolvedValueOnce(html('slow down', 429)).mockResolvedValueOnce(html('ok')).mockResolvedValueOnce(html('slow down', 503));
+    const sent = () => fetchMock.mock.calls.map((call) => String(call[0]));
+
+    await politeFetch('https://busy.example/1');
+    const second = politeFetch('https://busy.example/2');
+    await politeFetch('https://calm.example/1');
+    await vi.advanceTimersByTimeAsync(999);
+    expect(sent()).toEqual(['https://busy.example/1', 'https://calm.example/1']);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await second).status).toBe(503);
+
+    const third = politeFetch('https://busy.example/3');
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await third).status).toBe(200);
+
+    await politeFetch('https://busy.example/4');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    vi.useRealTimers();
+  });
+
+  it('refuses at once while a host asks for a long wait', async () => {
+    vi.stubEnv('REQUEST_BACKOFF_MS', '1000');
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '30' } }));
+
+    await politeFetch('https://closed.example/1');
+    await expect(politeFetch('https://closed.example/2')).rejects.toThrow('closed.example is limiting requests from this client; try again in 30 seconds');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
