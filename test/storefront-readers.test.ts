@@ -4,6 +4,7 @@ import { KslMarketplace, jsonAfter, listingIdFrom, searchUrl as kslUrl, streamed
 import { OfferUpMarketplace, searchUrl as offerupUrl } from '../src/marketplaces/offerup.js';
 import { ShopifyMarketplace, listingRef, storeHosts } from '../src/marketplaces/shopify.js';
 import { ShopMarketplace, catalogQuery } from '../src/marketplaces/shop.js';
+import { ThriftBooksMarketplace } from '../src/marketplaces/thriftbooks.js';
 
 // Shapes below are trimmed from real pages and replies.
 
@@ -283,5 +284,61 @@ describe('Shop', () => {
     expect((await new ShopMarketplace().search({ query: 'bike' })).error).toContain('maximum constraint failed');
     fetchMock.mockResolvedValueOnce(json({ result: { isError: true, content: [] } }));
     expect((await new ShopMarketplace().search({ query: 'bike' })).success).toBe(false);
+  });
+});
+
+describe('ThriftBooks', () => {
+  const work = (idWork: number, buyNowPrice: number, buyNowCondition: string | null, availableCopies = 3) => ({
+    idWork,
+    title: 'Dune',
+    workUrl: 'dune-by-frank-herbert',
+    iSBN: '0441172717',
+    media: 'Mass Market Paperback',
+    publisher: 'Ace',
+    authors: [{ authorName: 'Frank Herbert' }],
+    buyNowPrice,
+    buyNowCondition,
+    availableCopies,
+    lowPrice: 5.09,
+    allEditionCount: 141,
+    editionImageLarge: 'https://i.thriftbooks.com/api/imagehandler/l/A.jpeg',
+  });
+  const page = (works: unknown[], totalResults = works.length) =>
+    html(`<script>\n    window.searchStoreV2 = ${JSON.stringify({ totalResults, works }, null, 2)};\n</script>`);
+  const works = [work(1, 7.89, 'Good'), work(2, 9.99, 'New'), work(3, 0, null, 0), work(4, 6.5, 'Very Good')];
+
+  it('reads in-stock works from the embedded search state', async () => {
+    fetchMock.mockResolvedValueOnce(page(works, 23877));
+
+    const result = await new ThriftBooksMarketplace().search({ query: 'dune' });
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://www.thriftbooks.com/browse/?b.search=dune');
+    expect(result).toMatchObject({ success: true, totalFound: 23877 });
+    expect(result.note).toContain('50 most popular');
+    expect(result.listings.map((listing) => listing.id)).toEqual(['1', '2', '4']);
+    expect(result.listings[0]).toMatchObject({
+      price: '$7.89',
+      priceNumeric: 7.89,
+      condition: 'Good',
+      url: 'https://www.thriftbooks.com/w/dune-by-frank-herbert/1/#isbn=0441172717',
+      description: 'by Frank Herbert · Ace · Mass Market Paperback · ISBN 0441172717 · other copies from $5.09',
+      images: ['https://i.thriftbooks.com/api/imagehandler/l/A.jpeg'],
+      hasOptions: true,
+    });
+  });
+
+  it('applies price bounds, condition and price sorting to the page', async () => {
+    fetchMock.mockImplementation(async () => page(works));
+    const ids = async (params: object) => (await new ThriftBooksMarketplace().search({ query: 'dune', ...params })).listings.map((listing) => listing.id);
+
+    expect(await ids({ sort: 'price_low_to_high' })).toEqual(['4', '1', '2']);
+    expect(await ids({ condition: 'used' })).toEqual(['1', '4']);
+    expect(await ids({ condition: 'new' })).toEqual(['2']);
+    expect(await ids({ minPrice: 7, maxPrice: 9 })).toEqual(['1']);
+  });
+
+  it('fails on a page without search state', async () => {
+    fetchMock.mockResolvedValueOnce(html('<html>blocked</html>'));
+    expect((await new ThriftBooksMarketplace().search({ query: 'dune' })).error).toContain('unexpected search page');
   });
 });

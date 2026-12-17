@@ -16,6 +16,7 @@ import { KslMarketplace } from './ksl.js';
 import { AbeBooksMarketplace } from './abebooks.js';
 import { ShopifyMarketplace, storeHosts } from './shopify.js';
 import { ShopMarketplace } from './shop.js';
+import { ThriftBooksMarketplace } from './thriftbooks.js';
 import { findChrome } from '../browser.js';
 
 export { Marketplace, BaseMarketplace } from './base.js';
@@ -32,6 +33,7 @@ export { KslMarketplace } from './ksl.js';
 export { AbeBooksMarketplace } from './abebooks.js';
 export { ShopifyMarketplace } from './shopify.js';
 export { ShopMarketplace } from './shop.js';
+export { ThriftBooksMarketplace } from './thriftbooks.js';
 
 // Registry of all available marketplaces
 const marketplaces: Map<string, Marketplace> = new Map();
@@ -54,6 +56,7 @@ const optInMarketplaces: Record<string, () => Marketplace> = {
   abebooks: () => new AbeBooksMarketplace(),
   shopify: () => new ShopifyMarketplace(),
   shop: () => new ShopMarketplace(),
+  thriftbooks: () => new ThriftBooksMarketplace(),
 };
 
 const allMarketplaces = { ...defaultMarketplaces, ...optInMarketplaces };

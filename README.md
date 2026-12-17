@@ -103,13 +103,15 @@ By default Facebook, eBay, Depop and Poshmark are enabled. To choose which are a
 }
 ```
 
-Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`
+Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`, `thriftbooks`
 
-SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, AbeBooks, Shopify stores and Shop are only enabled when listed here.
+SidelineSwap, Play It Again Sports, Geartrade, Jawa, OfferUp, KSL Classifieds, AbeBooks, Shopify stores, Shop and ThriftBooks are only enabled when listed here.
 
 `shopify` also needs `SHOPIFY_STORES`, a comma-separated list of storefront hostnames to search, for example `SHOPIFY_STORES=www.theproscloset.com,shop.rebag.com`. Any store built on Shopify works without code changes.
 
 `shop` searches every Shopify store at once through Shopify's public Shop catalog, limited to products merchants mark as secondhand. It needs no account or key. Merchants apply that label loosely, so rentals appear among the results, and it returns one page of up to 50.
+
+`thriftbooks` reads the 50 most popular matches for a query, which is all the ThriftBooks search page serves; price bounds, condition and price sorting apply within those.
 
 ### eBay API Keys
 
@@ -155,7 +157,7 @@ Search for items across marketplaces.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `query` | Yes | | Search terms |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`, or `all` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, `jawa`, `offerup`, `ksl`, `abebooks`, `shopify`, `shop`, `thriftbooks`, or `all` |
 | `location` | No | `san francisco` | City to search in (Facebook only) |
 | `radiusMiles` | No | `25` | Search radius in miles, up to 500 (Facebook only) |
 | `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
