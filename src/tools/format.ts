@@ -19,7 +19,7 @@ export function formatSingleResult(result: SearchResult, params: SearchParams, i
     '',
   ];
 
-  for (const listing of shownOrder(result.listings, params)) {
+  for (const listing of inOrder(result.listings, params.sort)) {
     lines.push(`**${listing.price}** - ${listing.title}`);
     if (listing.location) {
       lines.push(`   📍 ${listing.location}`);
@@ -47,7 +47,7 @@ export function formatMultipleResults(results: SearchResult[], params: SearchPar
       lines.push('No listings found');
     } else {
       lines.push(`Found ${result.listings.length} listings:`);
-      for (const listing of shownOrder(result.listings, params).slice(0, ALL_MARKETPLACES_PER_SOURCE)) {
+      for (const listing of inOrder(result.listings, params.sort).slice(0, ALL_MARKETPLACES_PER_SOURCE)) {
         lines.push(`  • **${listing.price}** - ${listing.title}`);
         lines.push(...listingFooter(listing, includeImages, '    '));
       }
@@ -58,15 +58,6 @@ export function formatMultipleResults(results: SearchResult[], params: SearchPar
   }
 
   return lines.join('\n');
-}
-
-function shownOrder(listings: Listing[], { sort }: SearchParams): Listing[] {
-  return sort ? inOrder(listings, sort) : cheapestFirst(listings);
-}
-
-/** Listings without a numeric price (free, trade) sort first. */
-function cheapestFirst(listings: Listing[]): Listing[] {
-  return [...listings].sort((a, b) => (a.priceNumeric || 0) - (b.priceNumeric || 0));
 }
 
 function locationLine({ location }: SearchParams): string[] {

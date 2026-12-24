@@ -397,6 +397,7 @@ describe('search_marketplace results', () => {
     ['price_high_to_low', ['Top', 'Mid', 'Low']],
     ['price_low_to_high', ['Low', 'Mid', 'Top']],
     ['relevance', ['Mid', 'Top', 'Low']],
+    [undefined, ['Mid', 'Top', 'Low']],
   ])('shows listings in the %s order asked for', async (sort, expected) => {
     h.impl.ebay = { search: () => ok('ebay', PRICED) };
     for (const marketplace of ['ebay', 'all']) {
@@ -414,7 +415,7 @@ describe('search_marketplace results', () => {
     expect(nothing).toBe('No listings found for "chair"');
   });
 
-  it('sorts listings by numeric price and shows photo counts', async () => {
+  it('shows prices, locations and photo counts', async () => {
     h.impl.facebook = {
       search: () =>
         ok('facebook', [
@@ -425,7 +426,6 @@ describe('search_marketplace results', () => {
     const text = textOf(await call('search_marketplace', { query: 'chair', location: 'Oakland, CA' }));
     expect(text).toContain('🔍 Found 2 listings for "chair" on facebook');
     expect(text).toContain('📍 Location: Oakland, CA');
-    expect(text.indexOf('Cheap')).toBeLessThan(text.indexOf('Pricey'));
     expect(text).toContain('   🆔 a');
     expect(text).toContain('📷 1 photo\n');
     expect(text).toContain('📷 2 photos');
@@ -495,16 +495,14 @@ describe('search_marketplace results', () => {
     expect(text).toContain('## depop\nNo listings found');
   });
 
-  it('caps each marketplace at its ten cheapest listings in "all" mode', async () => {
+  it('caps each marketplace at its first ten listings in "all" mode', async () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       listing({ id: `id${i}`, title: `Item ${i}`, price: `$${100 - i}`, priceNumeric: 100 - i }),
     );
     h.impl.facebook = { search: () => ok('facebook', many) };
     const text = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'all' }));
     expect(text).toContain('Found 12 listings:');
-    expect(text).toContain('🆔 id11');
-    expect(text).not.toContain('🆔 id1\n');
-    expect(text).not.toContain('🆔 id0');
+    expect(text.match(/🆔 id\d+/g)).toEqual(Array.from({ length: 10 }, (_, i) => `🆔 id${i}`));
   });
 });
 
@@ -1171,23 +1169,6 @@ describe('single-marketplace result formatting', () => {
     expect(text).toContain('🆔 l1');
     expect(text).not.toContain('📷');
   });
-
-  it('sorts a listing with no numeric price ahead of every priced one', async () => {
-    h.impl.facebook = {
-      search: () =>
-        ok('facebook', [
-          listing({ id: 'free', title: 'Free', price: 'Free', priceNumeric: undefined }),
-          listing({ id: 'mid', title: 'Mid', priceNumeric: 40 }),
-          listing({ id: 'top', title: 'Top', priceNumeric: 90 }),
-          listing({ id: 'swap', title: 'Swap', price: 'Trade', priceNumeric: undefined }),
-        ]),
-    };
-    const text = textOf(await call('search_marketplace', { query: 'chair' }));
-    const order = ['Free', 'Swap', 'Mid', 'Top'].map((t) => text.indexOf(t));
-    expect(Math.max(order[0], order[1])).toBeLessThan(order[2]);
-    expect(order[2]).toBeLessThan(order[3]);
-    expect(order.every((i) => i >= 0)).toBe(true);
-  });
 });
 
 describe('all-marketplace result formatting', () => {
@@ -1222,22 +1203,5 @@ describe('all-marketplace result formatting', () => {
     const text = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'all', includeImages: true }));
     expect(text).toContain('    🖼️ Images: https://cdn/1.jpg , https://cdn/2.jpg');
     expect(text).not.toContain('📷');
-  });
-
-  it('sorts a listing with no numeric price ahead of every priced one', async () => {
-    h.impl.facebook = {
-      search: () =>
-        ok('facebook', [
-          listing({ id: 'free', title: 'Free', price: 'Free', priceNumeric: undefined }),
-          listing({ id: 'mid', title: 'Mid', priceNumeric: 40 }),
-          listing({ id: 'top', title: 'Top', priceNumeric: 90 }),
-          listing({ id: 'swap', title: 'Swap', price: 'Trade', priceNumeric: undefined }),
-        ]),
-    };
-    const text = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'all' }));
-    const order = ['Free', 'Swap', 'Mid', 'Top'].map((t) => text.indexOf(t));
-    expect(Math.max(order[0], order[1])).toBeLessThan(order[2]);
-    expect(order[2]).toBeLessThan(order[3]);
-    expect(order.every((i) => i >= 0)).toBe(true);
   });
 });
