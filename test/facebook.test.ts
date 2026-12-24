@@ -503,6 +503,25 @@ describe('gated API version and the search page fallback', () => {
     expect(result.listings.map((l) => l.id)).toEqual(['p1']);
   });
 
+  it.each([
+    ['the API refuses', () => json({ errors: [{ message: 'refused' }] })],
+    ['the API answer is thin', () => json(gatedSearchBody(['g1', 'g2'].map((id) => item({ id })), true))],
+  ])('sorts the whole search page before the limit when %s', async (_label, apiAnswer) => {
+    const edges = [50, 40, 30, 20, 10].map((price) => ({
+      node: { listing: item({ id: `p${price}`, listing_price: { formatted_amount: `$${price}` } }) },
+    }));
+    stubFetch((req) => {
+      if (req.url.includes('/marketplace/')) {
+        return html(`<script>{"marketplace_search":{"feed_units":{"edges":${JSON.stringify(edges)}}}}</script>`);
+      }
+      return req.docId === LOCATION_DOC_ID ? json(cityPageBody) : apiAnswer();
+    });
+
+    const { listings } = await search({ sort: 'price_low_to_high', limit: 2 });
+
+    expect(listings.map((l) => l.id)).toEqual(['p10', 'p20']);
+  });
+
   it('trusts a full page of API results without touching the search page', async () => {
     const { calls } = stubFetch(() =>
       json(gatedSearchBody(Array.from({ length: 8 }, (_, i) => item({ id: String(i) })), true))
