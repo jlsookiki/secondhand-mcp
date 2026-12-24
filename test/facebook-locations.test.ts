@@ -9,6 +9,13 @@ describe('lookupCandidates', () => {
     ['Montclair, New Jersey', ['montclair, new jersey', 'montclair']],
     ['Old Toronto, Ontario', ['old toronto, ontario', 'old toronto']],
     ['Austin', ['austin']],
+    ['Bristol, UK', ['bristol, united kingdom']],
+    ['Bristol, United Kingdom', ['bristol, united kingdom']],
+    ['Austin, US', ['austin, united states']],
+    ['Austin, TX, US', ['austin, texas', 'austin']],
+    ['Nailsea, Somerset, UK', ['nailsea, somerset, united kingdom', 'nailsea, united kingdom']],
+    ['Smallville, Georgia', ['smallville, georgia', 'smallville']],
+    ['Bath, England', ['bath, england', 'bath']],
   ])('asks for %j as %j', (query, expected) => {
     expect(lookupCandidates(query)).toEqual(expected);
   });

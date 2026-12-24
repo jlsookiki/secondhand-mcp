@@ -14,6 +14,7 @@
  */
 
 import { BaseMarketplace } from '../base.js';
+import { inOrder, reordersListings } from '../listing-order.js';
 import { Listing, SearchParams, SearchResult, ListingDetails, LocationCoordinates } from '../../types.js';
 import { getListingDetails } from './details.js';
 import { LocationLookupError, LocationResolver } from './locations.js';
@@ -32,6 +33,9 @@ import { SearchData } from './wire.js';
 
 export { DEFAULT_RADIUS_MILES } from './queries.js';
 
+const LOCATION_REQUIRED =
+  'Facebook Marketplace is local and needs a location, as "City, ST" in the US or "City, Country" elsewhere. Search again with one.';
+
 const SEARCH_CACHE_TTL_MS = 90_000;
 const SEARCH_CACHE_MAX = 200;
 
@@ -44,12 +48,18 @@ export class FacebookMarketplace extends BaseMarketplace {
   private searchCache: Map<string, { at: number; result: SearchResult }> = new Map();
 
   async search(params: SearchParams): Promise<SearchResult> {
-    const { query, location = 'san francisco', maxPrice, minPrice, limit = API_PAGE_SIZE } = params;
+    const { query, location, maxPrice, minPrice, sort, limit = API_PAGE_SIZE } = params;
+    if (!location?.trim()) return this.createError(LOCATION_REQUIRED);
+
     const showSold = params.showSold ?? false;
     const radiusMiles = clampRadius(params.radius);
     const prices: PriceBounds = { minPrice, maxPrice };
 
-    const cacheKey = JSON.stringify([query, location, maxPrice, minPrice, limit, showSold, radiusMiles]);
+    // Facebook's own sorts loosen the match (cheapest first leads with unrelated
+    // free items), so a sort reorders a full page of its best matches instead.
+    const matches = reordersListings(sort) ? Math.max(limit, API_PAGE_SIZE) : limit;
+
+    const cacheKey = JSON.stringify([query, location, maxPrice, minPrice, limit, showSold, radiusMiles, sort]);
     const hit = this.searchCache.get(cacheKey);
     if (hit && Date.now() - hit.at < SEARCH_CACHE_TTL_MS) {
       return hit.result;
@@ -59,13 +69,13 @@ export class FacebookMarketplace extends BaseMarketplace {
       const coords = await this.locations.coordinates(location);
       if (!coords) {
         return this.createError(
-          `Could not find location "${location}". Try a major city name like "san francisco", "nyc", or "chicago".`
+          `Could not find location "${location}". Try the nearest larger city, as "City, ST" in the US or "City, Country" elsewhere.`
         );
       }
 
-      const graph = await searchGraphQL(query, coords, limit, prices, radiusMiles, showSold);
-      const page = needsSearchPage(graph, limit)
-        ? await this.searchViaPage(location, coords, query, limit, prices, showSold, radiusMiles)
+      const graph = await searchGraphQL(query, coords, matches, prices, radiusMiles, showSold);
+      const page = needsSearchPage(graph, matches)
+        ? await this.searchViaPage(location, coords, query, matches, prices, showSold, radiusMiles)
         : null;
 
       const answer = chooseAnswer(graph, page);
@@ -76,7 +86,7 @@ export class FacebookMarketplace extends BaseMarketplace {
       }
       if (answer.kind === 'failed') throw answer.error;
 
-      const result = this.found(answer.listings);
+      const result = this.found(inOrder(answer.listings, sort).slice(0, limit));
       this.remember(cacheKey, result);
       return result;
     } catch (error) {

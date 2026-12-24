@@ -230,7 +230,7 @@ describe('tools/list', () => {
     const { tools } = await client.listTools();
     const props = tools.find((t) => t.name === 'search_marketplace')!.inputSchema.properties as Record<string, any>;
     expect(props.marketplace.default).toBe('facebook');
-    expect(props.location.default).toBe('san francisco');
+    expect(props.location.default).toBeUndefined();
     expect(props.limit.default).toBe(20);
     expect(props.offset.default).toBe(0);
     expect(props.showSold.default).toBe(false);
@@ -250,11 +250,11 @@ describe('tools/list', () => {
     expect(props.maxImages.type).toBe('number');
   });
 
-  it('keeps search and fetch to the single-string deep-research contract', async () => {
+  it('keeps search and fetch to the deep-research contract, with a location only search takes', async () => {
     const { tools } = await client.listTools();
     const search = tools.find((t) => t.name === 'search')!;
     const fetchTool = tools.find((t) => t.name === 'fetch')!;
-    expect(Object.keys(search.inputSchema.properties as object)).toEqual(['query']);
+    expect(Object.keys(search.inputSchema.properties as object)).toEqual(['query', 'location']);
     expect(search.inputSchema.required).toEqual(['query']);
     expect(Object.keys(fetchTool.inputSchema.properties as object)).toEqual(['id']);
     expect(fetchTool.inputSchema.required).toEqual(['id']);
@@ -276,7 +276,7 @@ describe('search_marketplace arguments', () => {
     expect(h.searchCalls).toEqual([
       {
         marketplace: 'facebook',
-        params: { query: 'chair', location: 'san francisco', limit: 20, offset: 0, showSold: false },
+        params: { query: 'chair', limit: 20, offset: 0, showSold: false },
       },
     ]);
   });
@@ -387,6 +387,33 @@ describe('search_marketplace arguments', () => {
 });
 
 describe('search_marketplace results', () => {
+  const PRICED = [
+    listing({ id: 'mid', title: 'Mid', price: '$50', priceNumeric: 50 }),
+    listing({ id: 'top', title: 'Top', price: '$90', priceNumeric: 90 }),
+    listing({ id: 'low', title: 'Low', price: '$10', priceNumeric: 10 }),
+  ];
+
+  it.each([
+    ['price_high_to_low', ['Top', 'Mid', 'Low']],
+    ['price_low_to_high', ['Low', 'Mid', 'Top']],
+    ['relevance', ['Mid', 'Top', 'Low']],
+  ])('shows listings in the %s order asked for', async (sort, expected) => {
+    h.impl.ebay = { search: () => ok('ebay', PRICED) };
+    for (const marketplace of ['ebay', 'all']) {
+      const text = textOf(await call('search_marketplace', { query: 'chair', marketplace, sort }));
+      expect(text.match(/Mid|Top|Low/g)).toEqual(expected);
+    }
+  });
+
+  it('leaves the location out when none was given', async () => {
+    h.impl.ebay = { search: () => ok('ebay', PRICED) };
+    const found = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'ebay' }));
+    h.impl.ebay = { search: () => ok('ebay', []) };
+    const nothing = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'ebay' }));
+    expect(found).not.toContain('📍 Location');
+    expect(nothing).toBe('No listings found for "chair"');
+  });
+
   it('sorts listings by numeric price and shows photo counts', async () => {
     h.impl.facebook = {
       search: () =>
@@ -826,10 +853,10 @@ describe('search (deep research)', () => {
     expect(h.searchCalls).toEqual([]);
   });
 
-  it('searches every marketplace with only a query and the hardcoded location', async () => {
-    await call('search', { query: 'chair' });
+  it('searches every marketplace with the query and the location it was given', async () => {
+    await call('search', { query: 'chair', location: 'Austin, TX' });
     expect(h.searchCalls.map((c) => c.params)).toEqual(
-      Array.from({ length: h.registry.size }, () => ({ query: 'chair', location: 'san francisco' })),
+      Array.from({ length: h.registry.size }, () => ({ query: 'chair', location: 'Austin, TX' })),
     );
   });
 
@@ -881,6 +908,14 @@ describe('search (deep research)', () => {
     const body = jsonOf(await call('search', { query: 'chair' }));
     expect(body.results.map((r: any) => r.id)).toEqual(['ebay:7']);
     expect(body.errors).toEqual(['Error: chrome missing']);
+  });
+
+  it('names a marketplace that answered with an error', async () => {
+    h.impl.facebook = {
+      search: () => ({ marketplace: 'facebook', success: false, listings: [], error: 'needs a location' }),
+    };
+    const body = jsonOf(await call('search', { query: 'chair' }));
+    expect(body.errors).toEqual(['facebook: needs a location']);
   });
 });
 

@@ -20,7 +20,7 @@ export async function researchSearch(args: unknown): Promise<ToolResult> {
   const query = stringArg(args, 'query');
   if (!query) return errorResult('Missing required parameter: query');
 
-  const searchParams: SearchParams = { query, location: 'san francisco' };
+  const searchParams: SearchParams = { query, location: stringArg(args, 'location') };
   const results: ResearchResult[] = [];
   const errors: string[] = [];
 
@@ -30,6 +30,7 @@ export async function researchSearch(args: unknown): Promise<ToolResult> {
       errors.push(String(outcome.reason));
       continue;
     }
+    if (!outcome.value.success) errors.push(`${outcome.value.marketplace}: ${outcome.value.error}`);
     for (const listing of outcome.value.listings) {
       results.push(researchResult(outcome.value.marketplace, listing));
     }

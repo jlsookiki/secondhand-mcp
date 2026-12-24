@@ -1,6 +1,6 @@
 import { ListingDetails, ListingPart } from '../../types.js';
 import { parsePrice } from '../base.js';
-import { fieldOf, listingAvailability } from './parse.js';
+import { fieldOf, isoTime, listingAvailability } from './parse.js';
 import { DETAIL_INFO_DOC_ID, DETAIL_PHOTOS_DOC_ID, detailInfoVariables, detailPhotosVariables } from './queries.js';
 import { fetchGraphQL } from './transport.js';
 import { DetailData, DetailTarget, GraphQLResponse } from './wire.js';
@@ -63,8 +63,6 @@ export type ListingFacts = Pick<
   'title' | 'price' | 'priceNumeric' | 'originalPrice' | 'condition' | 'listedAt' | 'availability'
 >;
 
-const MS_PER_SECOND = 1000;
-
 /** What the info call says about a listing beyond its description; a field it leaves out, or sends in a shape we do not expect, stays out. */
 export function listingFacts(info: unknown): ListingFacts {
   const title = textOf(fieldOf(info, 'marketplace_listing_title'));
@@ -81,7 +79,7 @@ export function listingFacts(info: unknown): ListingFacts {
     ...(priceNumeric !== undefined && { priceNumeric }),
     ...(original && originalNumeric !== priceNumeric && { originalPrice: original }),
     ...(condition && { condition }),
-    ...(typeof created === 'number' && { listedAt: new Date(created * MS_PER_SECOND).toISOString() }),
+    ...(typeof created === 'number' && { listedAt: isoTime(created) }),
     ...(availability && { availability }),
   };
 }
