@@ -33,6 +33,7 @@ export interface FeedListing {
   listing_price?: { formatted_amount?: string | null } | null;
   primary_listing_photo?: { image?: { uri?: string | null } | null } | null;
   marketplace_listing_seller?: { name?: string | null } | null;
+  creation_time?: number | null;
   is_sold?: boolean | null;
   is_live?: boolean | null;
   is_pending?: boolean | null;

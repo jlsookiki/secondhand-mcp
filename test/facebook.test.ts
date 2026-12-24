@@ -264,6 +264,53 @@ describe('search requests and parsing', () => {
     expect(listing.priceNumeric).toBeUndefined();
   });
 
+  it.each([undefined, '', '  '])('asks for a location instead of searching a default one when given %j', async (location) => {
+    const { mock } = stubFetch(() => json(searchBody([item()])));
+
+    const result = await search({ location });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('needs a location');
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  const DAY = 86_400;
+  const priced = (id: string, formatted_amount: string | null, age: number) =>
+    item({ id, listing_price: { formatted_amount }, creation_time: 1_760_000_000 - age * DAY });
+  const SHELF = [priced('mid', '$50', 3), priced('unpriced', null, 4), priced('high', '$90', 1), priced('free', 'Free', 5), priced('low', '$10', 2)];
+
+  it.each([
+    ['price_low_to_high', ['free', 'low', 'mid', 'high', 'unpriced']],
+    ['price_high_to_low', ['high', 'mid', 'low', 'free', 'unpriced']],
+    ['newest', ['high', 'low', 'mid', 'unpriced', 'free']],
+    ['relevance', ['mid', 'unpriced', 'high', 'free', 'low']],
+  ] as const)('orders its matches for %s', async (sort, expected) => {
+    stubFetch(() => json(searchBody(SHELF)));
+
+    const { listings } = await search({ sort });
+
+    expect(listings.map((l) => l.id)).toEqual(expected);
+  });
+
+  it('sorts a full page before applying the limit', async () => {
+    const { calls } = stubFetch(() => json(searchBody(SHELF)));
+
+    const { listings } = await search({ sort: 'price_low_to_high', limit: 2 });
+
+    expect(listings.map((l) => l.id)).toEqual(['free', 'low']);
+    expect(calls[0].variables.count).toBe(24);
+  });
+
+  it('caches each sort separately', async () => {
+    stubFetch(() => json(searchBody(SHELF)));
+    const fb = new FacebookMarketplace();
+
+    await fb.search({ ...BASE, sort: 'price_low_to_high' });
+    const { listings } = await fb.search({ ...BASE, sort: 'price_high_to_low' });
+
+    expect(listings[0].id).toBe('high');
+  });
+
   it('falls back to placeholder text for an untitled listing', async () => {
     stubFetch(() => json(searchBody([item({ marketplace_listing_title: null })])));
 
@@ -454,6 +501,25 @@ describe('gated API version and the search page fallback', () => {
     const result = await search();
 
     expect(result.listings.map((l) => l.id)).toEqual(['p1']);
+  });
+
+  it.each([
+    ['the API refuses', () => json({ errors: [{ message: 'refused' }] })],
+    ['the API answer is thin', () => json(gatedSearchBody(['g1', 'g2'].map((id) => item({ id })), true))],
+  ])('sorts the whole search page before the limit when %s', async (_label, apiAnswer) => {
+    const edges = [50, 40, 30, 20, 10].map((price) => ({
+      node: { listing: item({ id: `p${price}`, listing_price: { formatted_amount: `$${price}` } }) },
+    }));
+    stubFetch((req) => {
+      if (req.url.includes('/marketplace/')) {
+        return html(`<script>{"marketplace_search":{"feed_units":{"edges":${JSON.stringify(edges)}}}}</script>`);
+      }
+      return req.docId === LOCATION_DOC_ID ? json(cityPageBody) : apiAnswer();
+    });
+
+    const { listings } = await search({ sort: 'price_low_to_high', limit: 2 });
+
+    expect(listings.map((l) => l.id)).toEqual(['p10', 'p20']);
   });
 
   it('trusts a full page of API results without touching the search page', async () => {

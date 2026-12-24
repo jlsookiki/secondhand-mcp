@@ -9,6 +9,20 @@ describe('lookupCandidates', () => {
     ['Montclair, New Jersey', ['montclair, new jersey', 'montclair']],
     ['Old Toronto, Ontario', ['old toronto, ontario', 'old toronto']],
     ['Austin', ['austin']],
+    ['Bristol, UK', ['bristol, uk', 'bristol, united kingdom']],
+    ['Bristol, United Kingdom', ['bristol, united kingdom']],
+    ['Austin, US', ['austin, us', 'austin, united states']],
+    ['Austin, TX, US', ['austin, texas', 'austin']],
+    ['Nailsea, Somerset, UK', ['nailsea, somerset, uk', 'nailsea, somerset, united kingdom', 'nailsea, united kingdom']],
+    ['Kowloon, Hong Kong', ['kowloon, hong kong', 'kowloon, hong kong sar china']],
+    ['Columbus, GA, USA', ['columbus, georgia', 'columbus']],
+    ['Portland, ME, USA', ['portland, maine', 'portland']],
+    ['Cambridge, GB', ['cambridge, united kingdom', 'cambridge']],
+    ['Hamilton, NZ', ['hamilton, new zealand', 'hamilton']],
+    ['Regina, SK', ['regina, slovakia', 'regina']],
+    ['Toronto, ON', ['toronto, on', 'toronto']],
+    ['Smallville, Georgia', ['smallville, georgia', 'smallville']],
+    ['Bath, England', ['bath, england', 'bath']],
   ])('asks for %j as %j', (query, expected) => {
     expect(lookupCandidates(query)).toEqual(expected);
   });

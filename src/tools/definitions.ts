@@ -36,8 +36,7 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           location: {
             type: 'string',
-            description: 'City and state for Facebook Marketplace searches, as "City, ST" — e.g. "Austin, TX", "Portland, OR". Resolve neighborhoods, ZIP codes, metro areas and "near me" to a city and state before calling; a bare city name is ambiguous and may return the wrong state. Non-US: pass city and country. Facebook only — other marketplaces ignore it.',
-            default: 'san francisco'
+            description: 'City and state for Facebook Marketplace searches, as "City, ST" — e.g. "Austin, TX", "Portland, OR". Resolve neighborhoods, ZIP codes, metro areas and "near me" to a city and state before calling; a bare city name is ambiguous and may return the wrong state. Non-US: pass city and country. Facebook only, and required there; other marketplaces ignore it.'
           },
           radiusMiles: {
             type: 'number',
@@ -74,7 +73,7 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           sort: {
             type: 'string',
-            description: 'Sort order (Poshmark, SidelineSwap, Play It Again Sports). Depop: price sorts only. Geartrade: relevance and price only. Options: relevance, newest, most_popular, price_low_to_high, price_high_to_low',
+            description: 'Sort order (Poshmark, SidelineSwap, Play It Again Sports). Facebook: newest and price, within its best matches. Depop: price sorts only. Geartrade: relevance and price only. Options: relevance, newest, most_popular, price_low_to_high, price_high_to_low',
             default: 'relevance'
           },
           condition: {
@@ -162,12 +161,12 @@ export function toolDefinitions(): AnnotatedTool[] {
       }
     },
     // `search` and `fetch` follow the ChatGPT Deep Research tool contract:
-    // exact names, a single string argument each, JSON result shapes
+    // exact names, string arguments, JSON result shapes
     // { results: [{ id, title, text, url }] } and { id, title, text, url, metadata }.
     // https://developers.openai.com/api/docs/guides/deep-research
     {
       name: 'search',
-      description: 'Search every available secondhand marketplace at once with a single query string, following the ChatGPT deep research tool contract. Returns results whose ids (marketplace:listingId) can be passed to the fetch tool. Behavior: read-only; Facebook results use the server\'s default location because this contract carries no location, so prefer search_marketplace when a place matters. Not for: filtered or local searches.',
+      description: 'Search every available secondhand marketplace at once with one query, following the ChatGPT deep research tool contract. Returns results whose ids (marketplace:listingId) can be passed to the fetch tool. Behavior: read-only; Facebook Marketplace is searched only when location is given; a marketplace that could not be searched is named in errors. Not for: filtered searches, which take search_marketplace.',
       annotations: { title: 'Search', ...READ_ONLY },
       inputSchema: {
         type: 'object',
@@ -175,6 +174,10 @@ export function toolDefinitions(): AnnotatedTool[] {
           query: {
             type: 'string',
             description: 'Search query string'
+          },
+          location: {
+            type: 'string',
+            description: 'Where to search Facebook Marketplace, as "City, ST" in the US or "City, Country" elsewhere. The other marketplaces ignore it.'
           }
         },
         required: ['query']

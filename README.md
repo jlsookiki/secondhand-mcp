@@ -147,14 +147,14 @@ Search for items across marketplaces.
 |-----------|----------|---------|-------------|
 | `query` | Yes | | Search terms |
 | `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, or `all` |
-| `location` | No | `san francisco` | City to search in (Facebook only) |
+| `location` | For Facebook | | City to search in, as `City, ST` or `City, Country` (Facebook only) |
 | `radiusMiles` | No | `25` | Search radius in miles, up to 500 (Facebook only) |
 | `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
 | `minPrice` | No | | Minimum price (Play It Again Sports: US stores only) |
 | `limit` | No | `20` | Max results |
 | `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap) |
 | `includeImages` | No | `false` | Include image URLs in output |
-| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
+| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Facebook: newest and price, within its best matches; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
 | `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap and Play It Again Sports: `new`, `used`. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
 | `category` | No | | Product category. SidelineSwap: numeric ID, e.g. `110030` (goalie masks). Geartrade: exact product type, e.g. `Alpine Skis w/ Bindings`. Poshmark: `Jackets_&_Coats`, `Dresses`, `Shoes`, `Accessories`, etc. |
 | `brand` | No | | Brand filter (Poshmark, Geartrade): e.g. `"Nike"`, `"Levi's"`, `"Gucci"` |
@@ -208,9 +208,9 @@ List all enabled marketplaces and their status.
 
 ### `search` / `fetch` (deep research)
 
-Convenience pair following the [ChatGPT Deep Research tool contract](https://developers.openai.com/api/docs/guides/deep-research) — exact names, a single string argument each:
+Convenience pair following the [ChatGPT Deep Research tool contract](https://developers.openai.com/api/docs/guides/deep-research) — exact names, string arguments:
 
-- `search(query)` — searches every enabled marketplace at once and returns `{ results: [{ id, title, text, url }] }`, where `id` is `marketplace:listingId`
+- `search(query, location?)` — searches every enabled marketplace at once (Facebook only when `location` is given) and returns `{ results: [{ id, title, text, url }] }`, where `id` is `marketplace:listingId`
 - `fetch(id)` — returns full listing details for a `search` result ID as `{ id, title, text, url, metadata }`
 
 Useful for research-style clients that expect these standard tool names; for filtered searches use `search_marketplace`.

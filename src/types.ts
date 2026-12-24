@@ -20,6 +20,8 @@ export interface Listing {
   total?: string;
   marketplace: string;
   scrapedAt: string;
+  /** When the listing went up, as an ISO timestamp. */
+  listedAt?: string;
   /** Sold in several options that may be priced differently; `price` is one of them. */
   hasOptions?: boolean;
 }

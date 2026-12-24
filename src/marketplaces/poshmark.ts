@@ -6,6 +6,7 @@
  */
 
 import { BaseMarketplace } from './base.js';
+import { inOrder } from './listing-order.js';
 import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
 
 const MAX_ATTEMPTS = 2;
@@ -199,13 +200,6 @@ export function withinPriceBounds(listings: Listing[], minPrice?: number, maxPri
   });
 }
 
-/** Orders listings by price for a price sort, unpriced ones last; any other sort keeps Poshmark's order. */
-export function sortedByPrice(listings: Listing[], sort: SearchParams['sort']): Listing[] {
-  if (sort === 'price_low_to_high') return [...listings].sort((a, b) => (a.priceNumeric ?? Infinity) - (b.priceNumeric ?? Infinity));
-  if (sort === 'price_high_to_low') return [...listings].sort((a, b) => (b.priceNumeric ?? -Infinity) - (a.priceNumeric ?? -Infinity));
-  return listings;
-}
-
 /** A listing is addressed by its 24-character id, which also ends every listing slug. */
 export function postIdFrom(listingId: string): string {
   return listingId.match(/([a-f0-9]{24})(?:[/?#].*)?$/i)?.[1] ?? listingId;
@@ -269,7 +263,7 @@ export class PoshmarkMarketplace extends BaseMarketplace {
       const count = requestCount(limit, params);
       const posts = await getJson(searchUrl(buildSearchRequest(query, count, params)), postsFrom);
       const bounded = withinPriceBounds(posts.map(toListing), minPrice, maxPrice);
-      const listings = sortedByPrice(bounded, sort).slice(0, limit);
+      const listings = inOrder(bounded, sort).slice(0, limit);
       return { marketplace: this.name, success: true, listings, totalFound: listings.length };
     } catch (error) {
       return this.createError(`Poshmark search failed: ${error}`);

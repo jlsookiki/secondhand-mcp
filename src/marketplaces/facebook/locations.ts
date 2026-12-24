@@ -1,5 +1,6 @@
-import { lookupUsCity, stateNameForCode } from '../us-cities.js';
+import { isStateName, lookupUsCity, stateNameForCode } from '../us-cities.js';
 import { LocationCoordinates } from '../../types.js';
+import { countryForCode, countryNamed } from './countries.js';
 import { LOCATION_DOC_ID, locationVariables } from './queries.js';
 import { fetchGraphQL } from './transport.js';
 import { Coordinates, LocationSearchData, PlaceNode } from './wire.js';
@@ -7,6 +8,7 @@ import { Coordinates, LocationSearchData, PlaceNode } from './wire.js';
 const CITY_PAGE_CACHE_MAX = 200;
 const CITY_PAGE_MAX_MILES = 50;
 const EARTH_RADIUS_MILES = 3958.8;
+const UNITED_STATES = 'united states';
 
 /** Facebook could not be asked where a place is; says nothing about the place itself. */
 export class LocationLookupError extends Error {}
@@ -125,14 +127,35 @@ async function placesMatching(query: string): Promise<PlaceNode[]> {
  * miss — "kansas city, mo" returns Mound City, Kansas. Spelling the state
  * out is the only form that reliably lands, so it replaces the code; the
  * bare city name is a last resort because "austin" is Austin, Illinois.
+ * A named country is never dropped: "bristol, uk" finds nothing, and
+ * "bristol" is Bristol, Tennessee. It is tried as typed first because its
+ * formal name can miss ("Hong Kong SAR China"). A two-letter code may be a
+ * province instead, so only that falls back to the bare city.
  */
 export function lookupCandidates(query: string): string[] {
   const typed = asTyped(query);
   const parts = typed.split(',').map((part) => part.trim());
   const city = parts[0];
-  const state = parts.length > 1 ? stateNameForCode(parts[parts.length - 1]) : undefined;
-  const preferred = state ? `${city}, ${state}` : typed;
-  return [...new Set([preferred, city].filter(Boolean))];
+  const region = parts.length > 1 ? parts[parts.length - 1] : '';
+  const state = stateNameForCode(region);
+  if (state) return distinct([`${city}, ${state}`, city]);
+  if (isStateName(region)) return distinct([typed, city]);
+
+  const place = parts.slice(0, -1);
+  const country = countryNamed(region);
+  if (country === UNITED_STATES && place.length > 1) return lookupCandidates(place.join(', '));
+  if (country) return distinct([typed, ...spelledOut(place, country)]);
+
+  const likelyCountry = countryForCode(region);
+  return distinct([...(likelyCountry ? spelledOut(place, likelyCountry) : [typed]), city]);
+}
+
+function spelledOut(place: string[], country: string): string[] {
+  return [[...place, country].join(', '), `${place[0]}, ${country}`];
+}
+
+function distinct(candidates: string[]): string[] {
+  return [...new Set(candidates.filter(Boolean))];
 }
 
 /** A location as typed, the form both caches are keyed by. */

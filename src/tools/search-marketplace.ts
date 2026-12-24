@@ -75,7 +75,7 @@ function readArgs(args: unknown): SearchMarketplaceArgs {
 function toSearchParams(params: SearchMarketplaceArgs & { query: string }): SearchParams {
   return {
     query: params.query,
-    location: params.location || 'san francisco',
+    location: params.location,
     radius: params.radiusMiles,
     maxPrice: params.maxPrice,
     minPrice: params.minPrice,

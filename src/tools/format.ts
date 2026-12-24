@@ -1,3 +1,4 @@
+import { inOrder } from '../marketplaces/listing-order.js';
 import { Listing, ListingAvailability, ListingDetails, ListingOption, ListingPart, SearchParams, SearchResult } from '../types.js';
 
 const ALL_MARKETPLACES_PER_SOURCE = 10;
@@ -8,17 +9,17 @@ export function formatSingleResult(result: SearchResult, params: SearchParams, i
   }
 
   if (result.listings.length === 0) {
-    return `No listings found for "${params.query}" in ${params.location}` + (result.note ? `\n\n${result.note}` : '');
+    return `No listings found for "${params.query}"${nearLocation(params)}` + (result.note ? `\n\n${result.note}` : '');
   }
 
   const lines = [
     `🔍 Found ${result.listings.length} listings for "${params.query}" on ${result.marketplace}`,
-    `📍 Location: ${params.location}`,
+    ...locationLine(params),
     ...(result.note ? [result.note] : []),
     '',
   ];
 
-  for (const listing of cheapestFirst(result.listings)) {
+  for (const listing of inOrder(result.listings, params.sort)) {
     lines.push(`**${listing.price}** - ${listing.title}`);
     if (listing.location) {
       lines.push(`   📍 ${listing.location}`);
@@ -33,7 +34,7 @@ export function formatSingleResult(result: SearchResult, params: SearchParams, i
 export function formatMultipleResults(results: SearchResult[], params: SearchParams, includeImages: boolean): string {
   const lines = [
     `🔍 Search results for "${params.query}" across all marketplaces`,
-    `📍 Location: ${params.location}`,
+    ...locationLine(params),
     '',
   ];
 
@@ -46,7 +47,7 @@ export function formatMultipleResults(results: SearchResult[], params: SearchPar
       lines.push('No listings found');
     } else {
       lines.push(`Found ${result.listings.length} listings:`);
-      for (const listing of cheapestFirst(result.listings).slice(0, ALL_MARKETPLACES_PER_SOURCE)) {
+      for (const listing of inOrder(result.listings, params.sort).slice(0, ALL_MARKETPLACES_PER_SOURCE)) {
         lines.push(`  • **${listing.price}** - ${listing.title}`);
         lines.push(...listingFooter(listing, includeImages, '    '));
       }
@@ -59,9 +60,12 @@ export function formatMultipleResults(results: SearchResult[], params: SearchPar
   return lines.join('\n');
 }
 
-/** Listings without a numeric price (free, trade) sort first. */
-function cheapestFirst(listings: Listing[]): Listing[] {
-  return [...listings].sort((a, b) => (a.priceNumeric || 0) - (b.priceNumeric || 0));
+function locationLine({ location }: SearchParams): string[] {
+  return location ? [`📍 Location: ${location}`] : [];
+}
+
+function nearLocation({ location }: SearchParams): string {
+  return location ? ` in ${location}` : '';
 }
 
 function listingFooter(listing: Listing, includeImages: boolean, indent: string): string[] {

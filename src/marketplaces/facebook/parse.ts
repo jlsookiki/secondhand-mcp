@@ -72,6 +72,7 @@ export function parseListings(edges: Array<FeedEdge | null>, limit: number, show
         url: `https://www.facebook.com/marketplace/item/${listing.id}`,
         images: imageUri ? [imageUri] : undefined,
         seller: listing.marketplace_listing_seller?.name ?? undefined,
+        ...(typeof listing.creation_time === 'number' && { listedAt: isoTime(listing.creation_time) }),
         marketplace: 'facebook',
         scrapedAt: new Date().toISOString(),
       });
@@ -81,6 +82,12 @@ export function parseListings(edges: Array<FeedEdge | null>, limit: number, show
   }
 
   return listings;
+}
+
+const MS_PER_SECOND = 1000;
+
+export function isoTime(epochSeconds: number): string {
+  return new Date(epochSeconds * MS_PER_SECOND).toISOString();
 }
 
 function isUnavailable(listing: FeedListing): boolean {

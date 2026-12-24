@@ -41,6 +41,10 @@ export function stateNameForCode(code: string): string | undefined {
   return STATE_NAMES[code.trim().toUpperCase()];
 }
 
+export function isStateName(name: string): boolean {
+  return Object.hasOwn(STATE_CODES, name.trim().toLowerCase());
+}
+
 /**
  * Shorthand people type that is not a place name in any dataset. Values are
  * GeoNames names, so they resolve through the same index as anything else.
