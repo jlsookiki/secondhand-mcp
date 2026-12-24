@@ -12,6 +12,7 @@
  */
 
 import { BaseMarketplace } from './base.js';
+import { inOrder } from './listing-order.js';
 import { SearchParams, SearchResult, Listing, ListingDetails } from '../types.js';
 import { newPage, rotateBrowser, withBrowserLock } from '../browser.js';
 import { Page } from 'puppeteer-core';
@@ -141,10 +142,7 @@ export class DepopMarketplace extends BaseMarketplace {
         // apply price bounds and price sort client-side over the rendered page.
         if (minPrice != null) listings = listings.filter((l) => l.priceNumeric == null || l.priceNumeric >= minPrice);
         if (maxPrice != null) listings = listings.filter((l) => l.priceNumeric == null || l.priceNumeric <= maxPrice);
-        if (sort === 'price_low_to_high') listings.sort((a, b) => (a.priceNumeric ?? Infinity) - (b.priceNumeric ?? Infinity));
-        if (sort === 'price_high_to_low') listings.sort((a, b) => (b.priceNumeric ?? -Infinity) - (a.priceNumeric ?? -Infinity));
-
-        listings = listings.slice(0, limit);
+        listings = inOrder(listings, sort).slice(0, limit);
 
         return {
           marketplace: this.name,

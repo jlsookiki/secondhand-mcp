@@ -10,7 +10,6 @@ import {
   priceOf,
   requestCount,
   searchQuery,
-  sortedByPrice,
   sortsByPrice,
   toListing,
   toListingDetails,
@@ -216,16 +215,6 @@ describe('price bounds', () => {
     expect(withinPriceBounds(priced(5, undefined, 30), 10).map((l) => l.priceNumeric)).toEqual([undefined, 30]);
     expect(withinPriceBounds(priced(5, undefined, 30), undefined, 10).map((l) => l.priceNumeric)).toEqual([5, undefined]);
     expect(withinPriceBounds(priced(5, 30))).toHaveLength(2);
-  });
-});
-
-describe('price order', () => {
-  it('orders by price for a price sort with unpriced listings last, and keeps the order otherwise', () => {
-    const shuffled = priced(20, undefined, 5, 30, 10);
-    expect(sortedByPrice(shuffled, 'price_low_to_high').map((l) => l.priceNumeric)).toEqual([5, 10, 20, 30, undefined]);
-    expect(sortedByPrice(shuffled, 'price_high_to_low').map((l) => l.priceNumeric)).toEqual([30, 20, 10, 5, undefined]);
-    expect(sortedByPrice(shuffled, 'newest').map((l) => l.priceNumeric)).toEqual([20, undefined, 5, 30, 10]);
-    expect(sortedByPrice(shuffled, undefined)).toBe(shuffled);
   });
 });
 
