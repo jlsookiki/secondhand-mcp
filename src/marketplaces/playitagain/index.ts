@@ -13,11 +13,12 @@ import { isProduct, isSearchPage } from './wire.js';
 
 const STOREFRONT_PAGE_SIZE = 12;
 const MAX_PAGES = 10;
-const MAX_RESULTS = STOREFRONT_PAGE_SIZE * MAX_PAGES;
+const MAX_PRODUCTS = STOREFRONT_PAGE_SIZE * MAX_PAGES;
 const DEFAULT_LIMIT = 20;
 const REQUEST_TIMEOUT_MS = 20_000;
 export const SEARCH_DEADLINE_MS = 45_000;
 const STOREFRONT_COUNT_CAP = 10_000;
+const PAGE_LIMIT_NOTE = `Only the first ${MAX_PRODUCTS} products were checked, and there are more. More specific search words can reach the rest.`;
 
 export class PlayItAgainMarketplace extends BaseMarketplace {
   readonly name = 'playitagain';
@@ -25,12 +26,13 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
   readonly requiresAuth = false;
 
   async search(params: SearchParams): Promise<SearchResult> {
-    const limit = clampCount(params.limit ?? DEFAULT_LIMIT);
-    const offset = clampCount(params.offset ?? 0);
+    const limit = params.limit ?? DEFAULT_LIMIT;
+    const offset = params.offset ?? 0;
     const deadline = AbortSignal.timeout(SEARCH_DEADLINE_MS);
     const matches: Listing[] = [];
     const seen = new Set<string>();
     let count: number | undefined;
+    let cutShort = false;
 
     try {
       for (let page = 1; page <= MAX_PAGES && matches.length < offset + limit; page++) {
@@ -46,6 +48,7 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
 
         const lastPage = data.searchProducts.length < (data.searchProductsPerPage ?? STOREFRONT_PAGE_SIZE);
         if (lastPage || seen.size === seenBefore) break;
+        cutShort = page === MAX_PAGES && matches.length < offset + limit && hasMoreProducts(count);
       }
     } catch (error) {
       const listings = matches.slice(offset, offset + limit);
@@ -54,7 +57,13 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
     }
 
     const listings = matches.slice(offset, offset + limit);
-    return { marketplace: this.name, success: true, listings, totalFound: totalFound(count, params) };
+    return {
+      marketplace: this.name,
+      success: true,
+      listings,
+      totalFound: totalFound(count, params),
+      ...(cutShort && { note: PAGE_LIMIT_NOTE }),
+    };
   }
 
   async getListingDetails(input: string): Promise<ListingDetails> {
@@ -76,8 +85,9 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
   }
 }
 
-export function clampCount(value: number): number {
-  return Math.min(Math.max(value, 0), MAX_RESULTS);
+/** Whether the storefront has products past the last page a search reads; a missing count means it might. */
+function hasMoreProducts(count: number | undefined): boolean {
+  return count === undefined || count > MAX_PRODUCTS;
 }
 
 /** The storefront counts the whole query and stops counting at 10,000, so only an uncapped, unfiltered count is the total. */
