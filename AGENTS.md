@@ -28,7 +28,7 @@ Build and tests must both pass before you finish.
 - Prefer small named functions and constants. Comment only what the code can't show, such as a quirk of a site's response.
 - Treat every field in a site's response as optional. Skip a row you can't read, but return an error if the site sent rows and none could be read.
 - Write logs to stderr with `console.error`. Stdout carries the MCP protocol, so `console.log` breaks the server.
-- When behavior changes, update its test, the README and `definitions.ts` in the same change.
+- When behavior changes, update its test and the docs in the same change. `CONTRIBUTING.md` lists every place a marketplace is described.
 
 ## Working on a change
 
