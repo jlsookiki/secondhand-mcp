@@ -13,7 +13,6 @@ import { Item, ItemResponse, Paging, SearchResponse } from './wire.js';
 
 const API_URL = 'https://api.sidelineswap.com';
 const MAX_PAGES = 10;
-const MAX_RESULTS = PAGE_SIZE * MAX_PAGES;
 const REQUEST_TIMEOUT_MS = 20_000;
 export const SEARCH_DEADLINE_MS = 45_000;
 
@@ -21,6 +20,8 @@ interface StateResults {
   listings: Listing[];
   totalFound?: number;
   failure?: unknown;
+  /** Where the next search should start, when the page limit ended this one with more to read. */
+  nextOffset?: number;
 }
 
 export class SidelineSwapMarketplace extends BaseMarketplace {
@@ -29,13 +30,14 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
   readonly requiresAuth = false;
 
   async search(params: SearchParams): Promise<SearchResult> {
-    const limit = Math.min(params.limit ?? 20, MAX_RESULTS);
+    const limit = params.limit ?? 20;
     const offset = params.offset ?? 0;
     const deadline = AbortSignal.timeout(SEARCH_DEADLINE_MS);
     const seen = new Set<string>();
 
     const available = await this.searchState(params, 'available', offset, limit, deadline, seen);
-    const wantsSold = params.showSold && available.failure === undefined && available.listings.length < limit;
+    const availableDone = available.failure === undefined && available.nextOffset === undefined;
+    const wantsSold = params.showSold && availableDone && available.listings.length < limit;
     const sold = wantsSold && available.totalFound !== undefined
       ? await this.searchState(params, 'sold', soldOffset(offset, available.totalFound), limit - available.listings.length, deadline, seen)
       : undefined;
@@ -46,6 +48,9 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
 
     if (failure !== undefined && listings.length === 0) return this.createError(`SidelineSwap search failed: ${failure}`);
     if (failure !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: `Later pages failed: ${failure}` };
+
+    const nextOffset = available.nextOffset ?? combinedTotal(available.totalFound, sold?.nextOffset);
+    if (nextOffset !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: pageLimitNote(nextOffset) };
     return { marketplace: this.name, success: true, listings, totalFound };
   }
 
@@ -61,6 +66,7 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
     const firstPage = Math.floor(offset / PAGE_SIZE) + 1;
     const listings: Listing[] = [];
     let totalFound: number | undefined;
+    let nextOffset: number | undefined;
 
     try {
       for (let page = firstPage; page < firstPage + MAX_PAGES && listings.length < limit; page++) {
@@ -68,17 +74,18 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
         if (!response || !Array.isArray(response.data)) throw new Error('SidelineSwap returned an unexpected search response');
 
         totalFound ??= exactTotal(response.meta?.paging);
-        const rows = page === firstPage ? response.data.slice(offset % PAGE_SIZE) : response.data;
-        const fresh = unseenListings(rows, seen);
+        const pageListings = readRows(response.data);
+        const fresh = unseenListings(page === firstPage ? pageListings.slice(offset % PAGE_SIZE) : pageListings, seen);
         listings.push(...fresh.slice(0, limit - listings.length));
 
         if (!response.meta?.paging?.has_next_page || fresh.length === 0) break;
+        if (page === firstPage + MAX_PAGES - 1 && listings.length < limit) nextOffset = page * PAGE_SIZE;
       }
     } catch (failure) {
       return { listings, totalFound, failure };
     }
 
-    return { listings, totalFound };
+    return { listings, totalFound, nextOffset };
   }
 
   async getListingDetails(input: string): Promise<ListingDetails> {
@@ -119,10 +126,22 @@ export function combinedTotal(available: number | undefined, sold: number | unde
   return available !== undefined && sold !== undefined ? available + sold : undefined;
 }
 
-function unseenListings(rows: Item[], seen: Set<string>): Listing[] {
+function pageLimitNote(nextOffset: number): string {
+  return `Stopped after ${MAX_PAGES} pages; search again with offset ${nextOffset} for more.`;
+}
+
+/** One entry per row, so offsets still line up; a row without an id or name is undefined. */
+function readRows(rows: Item[]): (Listing | undefined)[] {
+  const listings = rows.map((row) => (row ? summaryListing(row) : undefined));
+  if (rows.length > 0 && listings.every((listing) => listing === undefined)) {
+    throw new Error('none of the results could be read');
+  }
+  return listings;
+}
+
+function unseenListings(rows: (Listing | undefined)[], seen: Set<string>): Listing[] {
   const listings: Listing[] = [];
-  for (const row of rows) {
-    const listing = row ? summaryListing(row) : undefined;
+  for (const listing of rows) {
     if (!listing || seen.has(listing.id)) continue;
     seen.add(listing.id);
     listings.push(listing);
