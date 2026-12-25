@@ -247,7 +247,7 @@ async function getJson<T>(url: string, read: (body: unknown) => T | null): Promi
     } catch (err: unknown) {
       lastError = err instanceof Error ? err.message : String(err);
     }
-    console.log(`[poshmark] Attempt ${attempt}/${MAX_ATTEMPTS} failed (${lastError})`);
+    console.error(`[poshmark] Attempt ${attempt}/${MAX_ATTEMPTS} failed (${lastError})`);
   }
   throw new Error(`All ${MAX_ATTEMPTS} attempts failed. Last: ${lastError}`);
 }
