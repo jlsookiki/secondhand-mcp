@@ -43,7 +43,7 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
 
         count ??= resultCount(data.searchResultsCount);
         const seenBefore = seen.size;
-        const fresh = unseenListings(data.searchProducts, seen);
+        const fresh = unseenListings(readProducts(data.searchProducts), seen);
         matches.push(...fresh.filter((listing) => matchesFilters(listing, params)));
 
         const lastPage = data.searchProducts.length < (data.searchProductsPerPage ?? STOREFRONT_PAGE_SIZE);
@@ -96,14 +96,26 @@ export function totalFound(count: number | undefined, params: SearchParams): num
   return count;
 }
 
-function unseenListings(rows: unknown[], seen: Set<string>): Listing[] {
+interface ReadProduct {
+  listing: Listing;
+  inStock: boolean;
+}
+
+function readProducts(rows: unknown[]): ReadProduct[] {
+  const products = rows.filter(isProduct).flatMap((product) => {
+    const listing = summaryListing(product);
+    return listing ? [{ listing, inStock: isInStock(product) }] : [];
+  });
+  if (rows.length > 0 && products.length === 0) throw new Error('none of the results could be read');
+  return products;
+}
+
+function unseenListings(products: ReadProduct[], seen: Set<string>): Listing[] {
   const listings: Listing[] = [];
-  for (const row of rows) {
-    if (!isProduct(row)) continue;
-    const listing = summaryListing(row);
-    if (!listing || seen.has(listing.id)) continue;
+  for (const { listing, inStock } of products) {
+    if (seen.has(listing.id)) continue;
     seen.add(listing.id);
-    if (isInStock(row)) listings.push(listing);
+    if (inStock) listings.push(listing);
   }
   return listings;
 }

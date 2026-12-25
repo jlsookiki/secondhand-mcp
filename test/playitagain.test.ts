@@ -347,6 +347,29 @@ describe('Play It Again Sports search', () => {
     expect((await playitagain.search({ query: 'bat', limit: 200 })).note).toBeUndefined();
   });
 
+  const unreadable = [null, { title: 'Bat' }, { ...catcher(), url: 'not a product' }];
+
+  it('reports an error when no product can be read', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(html(searchPage(unreadable, 12, 500))));
+    const result = await playitagain.search({ query: 'bat' });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('none of the results could be read');
+  });
+
+  it('keeps earlier pages when no product on a later page can be read', async () => {
+    fetchMock
+      .mockImplementationOnce(() => Promise.resolve(html(searchPage([productAt(1)], 1))))
+      .mockImplementationOnce(() => Promise.resolve(html(searchPage(unreadable, 1))));
+    const result = await playitagain.search({ query: 'bat', limit: 3 });
+    expect(result.listings).toHaveLength(1);
+    expect(result.note).toContain('none of the results could be read');
+  });
+
+  it('returns no listings, not an error, when everything is out of stock', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(html(searchPage([{ ...productAt(1), stock_level: 0 }]))));
+    expect(await playitagain.search({ query: 'bat' })).toMatchObject({ success: true, listings: [] });
+  });
+
   it('keeps earlier pages when a later page fails', async () => {
     fetchMock
       .mockImplementationOnce(() => Promise.resolve(html(searchPage([productAt(1)], 1))))
