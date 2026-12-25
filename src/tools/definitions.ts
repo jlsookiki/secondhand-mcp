@@ -20,7 +20,7 @@ export function toolDefinitions(): AnnotatedTool[] {
   return [
     {
       name: 'search_marketplace',
-      description: `Search live listings on secondhand marketplaces by keyword. Marketplaces: ${listMarketplaceNames().join(', ')}. Returns up to \`limit\` listings with id, title, price, location, seller and a thumbnail; call get_listing_details with an id for the description, every photo and shipping. Requirements: Facebook Marketplace needs no credentials but is local, so pass \`location\` as "City, ST"; eBay needs EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in the server environment; Depop needs Chrome or Chromium on the machine; SidelineSwap (used sporting gear), Play It Again Sports (sporting goods store inventory) and Geartrade (used outdoor gear) are opt-in and run only when named in MARKETPLACES. Behavior: read-only, no login, no purchases. Facebook may rate-limit repeated searches from one IP, and results for a query are cached for 90 seconds. Errors: a marketplace that fails returns success:false with the reason instead of throwing; an unknown marketplace name lists the valid ones; an empty result usually means the query was too specific, so widen the keywords or drop a price bound before concluding nothing exists. Not for: buying, messaging sellers, saved searches, or new-retail catalogs.`,
+      description: `Search live listings on secondhand marketplaces by keyword. Marketplaces: ${listMarketplaceNames().join(', ')}. Returns up to \`limit\` listings with id, title, price, location, seller and a thumbnail; call get_listing_details with an id for the description, every photo and shipping. Requirements: Facebook Marketplace needs no credentials but is local, so pass \`location\` as "City, ST"; eBay needs EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in the server environment; Depop needs Chrome or Chromium on the machine; SidelineSwap (used sporting gear) and Geartrade (used outdoor gear) are opt-in and run only when named in MARKETPLACES. Behavior: read-only, no login, no purchases. Facebook may rate-limit repeated searches from one IP, and results for a query are cached for 90 seconds. Errors: a marketplace that fails returns success:false with the reason instead of throwing; an unknown marketplace name lists the valid ones; an empty result usually means the query was too specific, so widen the keywords or drop a price bound before concluding nothing exists. Not for: buying, messaging sellers, saved searches, or new-retail catalogs.`,
       annotations: { title: 'Search Marketplace', ...READ_ONLY },
       inputSchema: {
         type: 'object',
@@ -45,11 +45,11 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           maxPrice: {
             type: 'number',
-            description: 'Maximum price filter (optional). Play It Again Sports applies it to US stores only.'
+            description: 'Maximum price filter (optional).'
           },
           minPrice: {
             type: 'number',
-            description: 'Minimum price filter (optional). Play It Again Sports applies it to US stores only.'
+            description: 'Minimum price filter (optional).'
           },
           limit: {
             type: 'number',
@@ -58,7 +58,7 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           offset: {
             type: 'number',
-            description: 'Starting result offset for pagination (default: 0). eBay, SidelineSwap, Play It Again Sports and Geartrade; other marketplaces ignore it.',
+            description: 'Starting result offset for pagination (default: 0). eBay, SidelineSwap and Geartrade; other marketplaces ignore it.',
             default: 0
           },
           showSold: {
@@ -73,12 +73,12 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           sort: {
             type: 'string',
-            description: 'Sort order (Poshmark, SidelineSwap, Play It Again Sports). Facebook: newest and price, within its best matches. Depop: price sorts only. Geartrade: relevance and price only. Options: relevance, newest, most_popular, price_low_to_high, price_high_to_low',
+            description: 'Sort order (Poshmark, SidelineSwap). Facebook: newest and price, within its best matches. Depop: price sorts only. Geartrade: relevance and price only. Options: relevance, newest, most_popular, price_low_to_high, price_high_to_low',
             default: 'relevance'
           },
           condition: {
             type: 'string',
-            description: 'Item condition filter. eBay: new or used only; a finer grade counts as used. Poshmark: new (with tags), like_new, good, fair. SidelineSwap: new or used only; a finer grade counts as used. Play It Again Sports: new or used only; a finer grade counts as used. Geartrade: new, excellent, good, fair, used. Use "any" for no filter.',
+            description: 'Item condition filter. eBay: new or used only; a finer grade counts as used. Poshmark: new (with tags), like_new, good, fair. SidelineSwap: new or used only; a finer grade counts as used. Geartrade: new, excellent, good, fair, used. Use "any" for no filter.',
           },
           category: {
             type: 'string',

@@ -56,7 +56,6 @@ Facebook Marketplace and Poshmark work right away. Depop works if you have Chrom
 | Depop | `depop` | Chrome or Chromium | Opens Chrome in the background, so a search takes about 5 seconds |
 | Poshmark | `poshmark` | Nothing | Filters by brand, size and color |
 | SidelineSwap | `sidelineswap` | Off until you [turn it on](#choose-marketplaces) | Used sports gear, priced in USD. Reads up to 500 results at a time, plus up to 500 sold ones if you ask for them |
-| Play It Again Sports | `playitagain` | Off until you [turn it on](#choose-marketplaces) | New and used gear from US and Canadian stores. Checks the first 120 products, and price filters only match US stores |
 | Geartrade | `geartrade` | Off until you [turn it on](#choose-marketplaces) | Used outdoor and ski gear, priced in USD. Reads the first 3 pages of results |
 
 Apart from eBay's, these searches rely on each site's own pages, so one can stop working when a site changes. If that happens, please [open an issue](https://github.com/jlsookiki/secondhand-mcp/issues). Searching too often in a short time can also get you rate limited.
@@ -147,17 +146,17 @@ Your assistant picks these for you, so you only need this section if you're buil
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `query` | Yes | | Search terms |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`, or `all` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `geartrade`, or `all` |
 | `location` | For Facebook | | City to search in, as `City, ST` or `City, Country` (Facebook only) |
 | `radiusMiles` | No | `25` | Search radius in miles, up to 500 (Facebook only) |
-| `maxPrice` | No | | Maximum price (Play It Again Sports: US stores only) |
-| `minPrice` | No | | Minimum price (Play It Again Sports: US stores only) |
+| `maxPrice` | No | | Maximum price |
+| `minPrice` | No | | Minimum price |
 | `limit` | No | `20` | Max results |
-| `offset` | No | `0` | Starting result offset for eBay, SidelineSwap, Play It Again Sports, and Geartrade; other marketplaces ignore it |
+| `offset` | No | `0` | Starting result offset for eBay, SidelineSwap, and Geartrade; other marketplaces ignore it |
 | `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap) |
 | `includeImages` | No | `false` | Include image URLs in output |
-| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Facebook: newest and price, within its best matches; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
-| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap: `new` or `used` only; a finer grade counts as used. Play It Again Sports: `new` or `used` only; a finer grade counts as used. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
+| `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap; Facebook: newest and price, within its best matches; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
+| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap: `new` or `used` only; a finer grade counts as used. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
 | `category` | No | | Product category. SidelineSwap: numeric ID, e.g. `110030` (goalie masks). Geartrade: exact product type, e.g. `Alpine Skis w/ Bindings`. Poshmark: `Jackets_&_Coats`, `Dresses`, `Shoes`, `Accessories`, etc. |
 | `brand` | No | | Brand filter (Poshmark, Geartrade): e.g. `"Nike"`, `"Levi's"`, `"Gucci"` |
 | `department` | No | | Department (Poshmark only, added to the search words): `Women`, `Men`, `Kids` |
@@ -184,7 +183,7 @@ Get full details for a specific listing using an ID from search results.
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
 | `listingId` | Yes | | Listing ID from search results; for eBay also a listing link or a Share link (`ebay.us`, `ebay.io`) |
-| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, or `geartrade`; not needed for an eBay link or an id like `ebay:123` |
+| `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, or `geartrade`; not needed for an eBay link or an id like `ebay:123` |
 | `options` | No | | eBay only: the options wanted from a listing sold in several, e.g. `{"Size": ["L"]}` |
 
 What comes back:
