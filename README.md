@@ -170,7 +170,9 @@ What comes back:
 | Title | Yes | Yes | Yes | Yes |
 | Price | Yes | Yes | Yes | Yes |
 | Location | City | City, State | No | No |
+| Condition | No | Yes | No | Yes |
 | Photo count | 1 thumbnail | 1 thumbnail | 1 thumbnail | 1 thumbnail |
+| Seller | Yes | Yes | No | Yes |
 | Shipping cost | No | Cheapest, with delivered total | No | No |
 
 </details>

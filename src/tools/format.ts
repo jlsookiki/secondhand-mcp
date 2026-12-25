@@ -71,6 +71,8 @@ function nearLocation({ location }: SearchParams): string {
 function listingFooter(listing: Listing, includeImages: boolean, indent: string): string[] {
   const lines: string[] = [];
   if (listing.hasOptions) lines.push(`${indent}🎛️ ${PRICE_IS_FOR_ONE_OPTION}`);
+  if (listing.condition) lines.push(`${indent}✨ Condition: ${listing.condition}`);
+  if (listing.seller) lines.push(`${indent}👤 Seller: ${listing.seller}`);
   const shipping = shippingLine(listing);
   if (shipping) lines.push(indent + shipping);
   const photos = photoLine(listing.images, includeImages);

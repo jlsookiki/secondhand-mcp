@@ -216,3 +216,26 @@ describe('shipping lines', () => {
     expect(document.metadata).toMatchObject({ shipping: '$6.50', shippingOptions: [{ service: 'Standard', cost: '$6.50' }] });
   });
 });
+
+describe('condition and seller in search results', () => {
+  const listing = {
+    id: '7', title: 'Goalie mask', price: '$80', url: 'https://example.com/7', marketplace: 'sidelineswap', scrapedAt: '',
+    condition: 'Used', seller: 'fixture_seller',
+  };
+  const formats = [
+    ['one marketplace', (found: typeof listing) => formatSingleResult({ marketplace: 'sidelineswap', success: true, listings: [found] }, { query: 'mask' }, false)],
+    ['all marketplaces', (found: typeof listing) => formatMultipleResults([{ marketplace: 'sidelineswap', success: true, listings: [found] }], { query: 'mask' }, false)],
+  ] as const;
+
+  it.each(formats)('shows both when searching %s', (_label, format) => {
+    const lines = format(listing).split('\n').map((line) => line.trim());
+    expect(lines).toContain('✨ Condition: Used');
+    expect(lines).toContain('👤 Seller: fixture_seller');
+  });
+
+  it.each(formats)('leaves out what the marketplace does not give when searching %s', (_label, format) => {
+    const text = format({ ...listing, condition: undefined, seller: undefined } as unknown as typeof listing);
+    expect(text).not.toContain('Condition');
+    expect(text).not.toContain('Seller');
+  });
+});
