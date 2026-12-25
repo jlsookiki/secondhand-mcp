@@ -50,7 +50,7 @@ Copy the layout of [`src/marketplaces/sidelineswap/`](src/marketplaces/sidelines
 ### What it needs
 
 - **Search.** Every result has a stable id, a title, a working link, and a price in the right currency (or "Price not listed"). Include photos and condition when the site shows them.
-- **Listing details.** `getListingDetails()` takes an id from search or a listing link, and returns the description and every photo. You can leave it out only if search already returns everything the site shows about a listing.
+- **Listing details.** `getListingDetails()` takes an id from search or a listing link, and returns the description and every photo. The `fetch` tool needs it too.
 - **Filters.** Minimum price, maximum price and new or used all work, either through the site or by filtering the results. If the site only knows new and used, count a finer condition such as `good` as used. Ignore filters the site can't support. Don't return an error for them.
 - **Location.** If the site is for local pickup, it searches the `location` the user gives. Sites that ship can ignore it.
 - **Paging.** It respects `limit` and `offset`, and reads past the first page when the site has more. If the site or your own page limit cuts the results short, say so in the result's `note`.
