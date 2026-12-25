@@ -26,11 +26,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version
-      description: "`npx` can keep running an older copy. Try `npx -y secondhand-mcp@latest` first."
-      placeholder: 0.8.0
-    validations:
-      required: true
+      label: Version, if you know it
+      description: "An older copy may still be running. To get the newest, change `secondhand-mcp` to `secondhand-mcp@latest` in your app's MCP settings, then restart the app."
+      placeholder: "latest, or a version number"
   - type: input
     id: setup
     attributes:
