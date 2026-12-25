@@ -78,7 +78,7 @@ export class DepopMarketplace extends BaseMarketplace {
         lastError = err.message || String(err);
       }
 
-      console.log(`[depop] Attempt ${attempt + 1}/${MAX_RETRIES}: blocked (${lastError}). Rotating IP...`);
+      console.error(`[depop] Attempt ${attempt + 1}/${MAX_RETRIES}: blocked (${lastError}). Rotating IP...`);
       if (page) await page.close().catch(() => {});
     }
 

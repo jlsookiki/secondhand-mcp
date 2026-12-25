@@ -56,6 +56,7 @@ const priced = (...prices: Array<number | undefined>): Listing[] =>
 
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 describe('search request', () => {
@@ -339,6 +340,8 @@ describe('search', () => {
     const result = await new PoshmarkMarketplace().search({ query: 'x' });
     expect(urls).toHaveLength(2);
     expect(result).toMatchObject({ success: false, error: 'Poshmark search failed: Error: All 2 attempts failed. Last: status=500' });
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(console.log).not.toHaveBeenCalled();
   });
 
   it('reports a thrown network error as it was', async () => {

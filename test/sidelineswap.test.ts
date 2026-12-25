@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEARCH_DEADLINE_MS, SidelineSwapMarketplace, combinedTotal, exactTotal, soldOffset, wireObject } from '../src/marketplaces/sidelineswap/index.js';
+import { SEARCH_DEADLINE_MS, SidelineSwapMarketplace, combinedTotal, exactTotal, searchOffset, soldOffset, wireObject } from '../src/marketplaces/sidelineswap/index.js';
 import { listingIdFrom } from '../src/marketplaces/sidelineswap/parse.js';
 import { searchQuery } from '../src/marketplaces/sidelineswap/query.js';
 import type { Item } from '../src/marketplaces/sidelineswap/wire.js';
@@ -14,6 +14,9 @@ const mask = (): Item => fixture('search').data[2];
 function page(rows: unknown[], number = 1, hasNext = false) {
   return { data: rows, meta: { paging: { page: number, has_next_page: hasNext, total_count: rows.length, total_count_truncated: false } } };
 }
+
+/** A page's worth of rows with consecutive ids. */
+const fullRows = (firstId = 1000): Item[] => Array.from({ length: 50 }, (_, i) => ({ ...mask(), id: firstId + i }));
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -69,12 +72,18 @@ describe('searchQuery', () => {
 
   it('ignores filters SidelineSwap cannot apply', () => {
     const query = searchQuery(
-      { query: 'bat', condition: 'like_new', sort: 'most_popular', category: 'Bats', brand: 'Easton', sizes: ['32'], colors: ['red'] },
+      { query: 'bat', condition: 'any', sort: 'most_popular', category: 'Bats', brand: 'Easton', sizes: ['32'], colors: ['red'] },
       1,
       'available'
     );
     expect([...query.keys()].sort()).toEqual(['page', 'page_size', 'q', 'sort', 'state[]']);
     expect(query.get('sort')).toBe('relevancy_desc');
+  });
+});
+
+describe('searchQuery condition', () => {
+  it.each(['like_new', 'excellent', 'good', 'fair', 'used'] as const)('asks for used items when the condition is %s', (condition) => {
+    expect(searchQuery({ query: 'bat', condition }, 1, 'available').getAll('condition[]')).toEqual(['17']);
   });
 });
 
@@ -99,6 +108,13 @@ describe('soldOffset', () => {
   it('starts sold items where the offset passes the available ones', () => {
     expect(soldOffset(10, 53)).toBe(0);
     expect(soldOffset(60, 53)).toBe(7);
+  });
+});
+
+describe('searchOffset', () => {
+  it('undoes soldOffset for positions among the sold items', () => {
+    expect(searchOffset(500, 53)).toBe(553);
+    expect(soldOffset(searchOffset(500, 53), 53)).toBe(500);
   });
 });
 
@@ -187,9 +203,8 @@ describe('SidelineSwap search', () => {
   });
 
   it('starts at the offset and pages until the limit is filled', async () => {
-    const rows = Array.from({ length: 50 }, (_, i) => ({ ...mask(), id: 1000 + i }));
     fetchMock
-      .mockResolvedValueOnce(json(page(rows, 2, true)))
+      .mockResolvedValueOnce(json(page(fullRows(), 2, true)))
       .mockResolvedValueOnce(json(page([{ ...mask(), id: 1050 }, { ...mask(), id: 1051 }], 3)));
 
     const result = await sidelineswap.search({ query: 'catcher gear', offset: 99, limit: 2 });
@@ -199,43 +214,128 @@ describe('SidelineSwap search', () => {
   });
 
   it('stops when a page brings nothing new', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(json(page([mask()], 1, true))));
-    const result = await sidelineswap.search({ query: 'mask', limit: 5 });
+    fetchMock.mockImplementation(() => Promise.resolve(json(page(fullRows(), 1, true))));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
     expect(result.note).toBeUndefined();
-    expect(result.listings).toHaveLength(1);
+    expect(result.listings).toHaveLength(50);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('requests at most ten pages', async () => {
     fetchMock.mockImplementation((url: URL) => {
       const number = Number(url.searchParams.get('page'));
-      return Promise.resolve(json(page([{ ...mask(), id: number }], number, true)));
+      return Promise.resolve(json(page(fullRows(number * 50), number, true)));
     });
-    const result = await sidelineswap.search({ query: 'bat', limit: 30 });
+    const result = await sidelineswap.search({ query: 'bat', limit: 600 });
     expect(fetchMock).toHaveBeenCalledTimes(10);
-    expect(result.listings).toHaveLength(10);
+    expect(result.listings).toHaveLength(500);
+  });
+
+  /** Every page is full; `lastPage` is the last one the site has. */
+  function fullPages(lastPage: number, state?: string) {
+    return (url: URL) => {
+      const number = Number(url.searchParams.get('page'));
+      const firstId = (state === 'sold' ? 1_000_000 : 1000) + number * 50;
+      const body = page(fullRows(firstId), number, number < lastPage);
+      body.meta.paging.total_count = lastPage * 50;
+      return Promise.resolve(json(body));
+    };
+  }
+
+  it('says where to continue when the page limit cuts the results short', async () => {
+    fetchMock.mockImplementation(fullPages(40));
+    const result = await sidelineswap.search({ query: 'bat', limit: 600, offset: 75 });
+
+    expect(result.success).toBe(true);
+    expect(result.listings).toHaveLength(475);
+    expect(result.note).toBe('Showing 475 results; search again with offset 550 for more.');
+  });
+
+  it('has no note when the limit is met or the site has nothing more', async () => {
+    fetchMock.mockImplementation(fullPages(40));
+    expect((await sidelineswap.search({ query: 'bat', limit: 500 })).note).toBeUndefined();
+
+    fetchMock.mockImplementation(fullPages(10));
+    expect((await sidelineswap.search({ query: 'bat', limit: 600 })).note).toBeUndefined();
+  });
+
+  it('leaves sold items for a later search when available ones were cut short', async () => {
+    fetchMock.mockImplementation(fullPages(40));
+    const result = await sidelineswap.search({ query: 'bat', limit: 600, showSold: true });
+
+    expect(fetchMock.mock.calls.map(([url]) => (url as URL).searchParams.get('state[]'))).not.toContain('sold');
+    expect(result.note).toContain('offset 500');
+  });
+
+  it('counts the available items in the offset when sold items are cut short', async () => {
+    fetchMock.mockImplementation((url: URL) =>
+      url.searchParams.get('state[]') === 'sold' ? fullPages(40, 'sold')(url) : fullPages(1)(url)
+    );
+    const result = await sidelineswap.search({ query: 'bat', limit: 600, showSold: true });
+
+    expect(result.listings).toHaveLength(550);
+    expect(result.note).toContain('offset 550');
+  });
+
+  it('has no note when sold items run out on a short last page', async () => {
+    // Sold pages always claim a next page and never give a total.
+    const soldPaging = { has_next_page: true, total_count: null, total_count_truncated: null };
+    fetchMock.mockImplementation((url: URL) => {
+      if (url.searchParams.get('state[]') === 'available') return Promise.resolve(json(page([mask()])));
+      const number = Number(url.searchParams.get('page'));
+      const data = fullRows(number * 50).slice(0, number === 10 ? 5 : 50);
+      return Promise.resolve(json({ data, meta: { paging: { ...soldPaging, page: number } } }));
+    });
+    const result = await sidelineswap.search({ query: 'blocker', limit: 600, showSold: true });
+
+    expect(result.listings).toHaveLength(456);
+    expect(result.note).toBeUndefined();
+  });
+
+  const unreadable = [{ listing_id: 1, label: 'Bat' }, { listing_id: 2, label: 'Glove' }];
+
+  it('reports an error when no row can be read', async () => {
+    fetchMock.mockResolvedValue(json(page(unreadable)));
+    const result = await sidelineswap.search({ query: 'bat' });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('none of the results could be read');
+  });
+
+  it('keeps earlier pages when a later page has no readable row', async () => {
+    fetchMock.mockResolvedValueOnce(json(page(fullRows(), 1, true))).mockResolvedValueOnce(json(page(unreadable, 2)));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
+    expect(result.listings).toHaveLength(50);
+    expect(result.note).toContain('none of the results could be read');
+  });
+
+  it('returns no listings, not an error, when nothing matches or the offset passes the last row', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json(page([]))));
+    expect(await sidelineswap.search({ query: 'zzz' })).toMatchObject({ success: true, listings: [] });
+
+    fetchMock.mockImplementation(() => Promise.resolve(json(page([mask()]))));
+    expect(await sidelineswap.search({ query: 'mask', offset: 5 })).toMatchObject({ success: true, listings: [] });
   });
 
   it('keeps earlier pages when a later page fails', async () => {
-    fetchMock.mockResolvedValueOnce(json(page([mask()], 1, true))).mockResolvedValueOnce(json({}, 429));
-    const result = await sidelineswap.search({ query: 'mask', limit: 3 });
+    fetchMock.mockResolvedValueOnce(json(page(fullRows(), 1, true))).mockResolvedValueOnce(json({}, 429));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
     expect(result).toMatchObject({ success: true, note: 'Later pages failed: Error: SidelineSwap returned 429' });
-    expect(result.listings).toHaveLength(1);
+    expect(result.listings).toHaveLength(50);
   });
 
   it('keeps the first page when the search deadline passes during a later page', async () => {
     const deadline = controlDeadline();
     fetchMock
-      .mockResolvedValueOnce(json(page([mask()], 1, true)))
+      .mockResolvedValueOnce(json(page(fullRows(), 1, true)))
       .mockImplementationOnce((_url: URL, init?: RequestInit) => pendingUntilAborted(init));
 
-    const searching = sidelineswap.search({ query: 'mask', limit: 3 });
+    const searching = sidelineswap.search({ query: 'mask', limit: 60 });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expire(deadline);
     const result = await searching;
 
     expect(result.success).toBe(true);
-    expect(result.listings.map((l) => l.id)).toEqual(['12475475']);
+    expect(result.listings).toHaveLength(50);
     expect(result.note).toMatch(/^Later pages failed/);
   });
 

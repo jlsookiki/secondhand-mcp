@@ -139,6 +139,7 @@ beforeEach(() => {
   (withBrowserLock as unknown as Mock).mockImplementation((fn: () => Promise<unknown>) => fn());
   vi.mocked(rotateBrowser).mockResolvedValue(undefined);
   vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 describe('withBrowserLock', () => {
@@ -423,6 +424,8 @@ describe('Depop navigation failures', () => {
     });
     expect(newPage).toHaveBeenCalledTimes(8);
     expect(rotateBrowser).toHaveBeenCalledTimes(7);
+    expect(console.error).toHaveBeenCalledTimes(8);
+    expect(console.log).not.toHaveBeenCalled();
   });
 
   it('recovers on the attempt after a block', async () => {
