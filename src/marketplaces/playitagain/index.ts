@@ -89,7 +89,7 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
 /** For a search that ran out of pages: what it covered, unless that was everything. */
 export function pageLimitNote(checked: number, count: number | undefined): string | undefined {
   if (count !== undefined && count <= checked) return undefined;
-  return `Only the first ${checked} products were checked, and there are more. More specific search words can reach the rest.`;
+  return `Only the first ${checked} products were checked. More specific search words can reach any others.`;
 }
 
 /** The storefront counts the whole query and stops counting at 10,000, so only an uncapped, unfiltered count is the total. */

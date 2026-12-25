@@ -188,6 +188,10 @@ describe('pageLimitNote', () => {
     expect(pageLimitNote(120, 121)).toContain('first 120 products');
     expect(pageLimitNote(120, 120)).toBeUndefined();
   });
+
+  it('does not claim there are more when the storefront gave no count', () => {
+    expect(pageLimitNote(120, undefined)).toBe('Only the first 120 products were checked. More specific search words can reach any others.');
+  });
 });
 
 describe('summaryListing', () => {
@@ -323,7 +327,7 @@ describe('Play It Again Sports search', () => {
       return Promise.resolve(html(searchPage(rows, perPage, total)));
     };
   }
-  const PAGE_LIMIT_NOTE = 'Only the first 120 products were checked, and there are more. More specific search words can reach the rest.';
+  const PAGE_LIMIT_NOTE = 'Only the first 120 products were checked. More specific search words can reach any others.';
 
   it('says so when the page limit leaves products unchecked', async () => {
     fetchMock.mockImplementation(fullPages(500));
@@ -344,6 +348,13 @@ describe('Play It Again Sports search', () => {
     fetchMock.mockImplementation(fullPages(500));
     const result = await playitagain.search({ query: 'bat', offset: 300 });
     expect(result).toMatchObject({ success: true, listings: [], note: PAGE_LIMIT_NOTE });
+  });
+
+  it('has no note when a short page ends the search and the storefront gave no count', async () => {
+    const page = searchPage([productAt(1)]).replace(/\d+ results for/, 'Results for');
+    fetchMock.mockImplementation(() => Promise.resolve(html(page)));
+    const result = await playitagain.search({ query: 'bat' });
+    expect(result).toMatchObject({ success: true, totalFound: undefined, note: undefined });
   });
 
   it('counts the products it checked when a page is not twelve', async () => {
