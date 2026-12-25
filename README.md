@@ -1,62 +1,107 @@
-[![MseeP.ai Security Assessment Badge](https://mseep.net/pr/jlsookiki-secondhand-mcp-badge.png)](https://mseep.ai/app/jlsookiki-secondhand-mcp)
-[![Verified on MseeP](https://mseep.ai/badge.svg)](https://mseep.ai/app/3c5664f0-af0e-47f3-8027-de49f25cad5c)
-
 # Secondhand MCP
 
-A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets AI assistants search secondhand marketplaces. Search Facebook Marketplace, eBay, Depop, and Poshmark for used and secondhand items — filter by price, category, condition, size, and color, then get full listing details with photos, descriptions, and seller info.
+[![npm](https://img.shields.io/npm/v/secondhand-mcp)](https://www.npmjs.com/package/secondhand-mcp)
+[![CI](https://github.com/jlsookiki/secondhand-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/jlsookiki/secondhand-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/secondhand-mcp)](LICENSE)
 
-Works with Claude Desktop, Claude Code, Cursor, and other clients that run MCP servers locally.
+Search Facebook Marketplace, eBay, Depop, Poshmark and more from Claude, Cursor, or any other app that runs local MCP servers.
+
+Ask for things the way you'd ask a friend:
+
+- "Find a Herman Miller Aeron near Austin, TX for under $400."
+- "What are people asking for a used Nintendo Switch OLED on eBay?"
+- "Look for vintage Levi's jackets in a medium on Poshmark."
+- "Show me the photos and full description for the second one."
+
+It only searches. It can't message sellers, make offers or buy anything.
 
 > [!TIP]
-> **Using ChatGPT? This one won't work there.**
->
-> It runs on your computer, so it only works where your computer is — Claude Desktop, Claude Code, Cursor. [Secondhand MCP Cloud](https://secondhandmcp.com) is the same search, always on, so whichever assistant you actually use can reach it. Free tier, no card.
+> **Want it in ChatGPT, or on your phone?** This version runs on your computer, so it only works in apps on that computer. [Secondhand MCP Cloud](https://secondhandmcp.com) works in ChatGPT, Claude and other assistants with nothing to install. It has a free tier and doesn't ask for a card.
 
-| | This repo | [Cloud](https://secondhandmcp.com) |
-|---|---|---|
-| Claude Desktop, Code, Cursor | ✅ | ✅ |
-| ChatGPT, Claude, and other assistants | — | ✅ |
-| Searching from your phone | — | ✅ |
-| Chrome running in the background | needed | not needed |
-| Price | free, forever | free tier, then $4.99 |
+## Install
 
-## Supported Marketplaces
-
-| Marketplace | Auth Required | Notes |
-|-------------|---------------|-------|
-| Facebook Marketplace | No | Location-based search |
-| eBay | Yes (API keys) | Official Browse API |
-| Depop | No | Requires Chrome installed |
-| Poshmark | No | No browser needed |
-| SidelineSwap | No | Used sporting gear; opt-in via `MARKETPLACES` |
-| Play It Again Sports | No | New and used sporting goods from store inventory; opt-in via `MARKETPLACES` |
-| Geartrade | No | Used outdoor and ski gear; opt-in via `MARKETPLACES` |
-
-## Setup
+You need [Node.js](https://nodejs.org) 22 or later.
 
 ### Claude Desktop
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+Open **Settings > Developer > Edit Config** and add:
 
 ```json
 {
   "mcpServers": {
     "secondhand": {
       "command": "npx",
-      "args": ["-y", "secondhand-mcp"],
-      "env": {
-        "EBAY_CLIENT_ID": "your-ebay-client-id",
-        "EBAY_CLIENT_SECRET": "your-ebay-client-secret",
-        "EBAY_MARKETPLACE_ID": "EBAY_US"
-      }
+      "args": ["-y", "secondhand-mcp"]
     }
   }
 }
 ```
 
+Restart Claude Desktop, then ask it to find something. Cursor and most other apps take the same config.
+
 ### Claude Code
 
-Add to [`.mcp.json` in your project root](https://code.claude.com/docs/en/mcp#project-scope):
+```bash
+claude mcp add --scope user secondhand -- npx -y secondhand-mcp
+```
+
+Facebook Marketplace and Poshmark work right away. Depop works if you have Chrome, and eBay needs [free API keys](#add-ebay).
+
+## Marketplaces
+
+| Marketplace | Name | What it needs | Good to know |
+|---|---|---|---|
+| Facebook Marketplace | `facebook` | A location | Searches around one city, 25 miles out unless you say otherwise |
+| eBay | `ebay` | [Free API keys](#add-ebay) | Searches one country's site at a time, the US by default |
+| Depop | `depop` | Chrome or Chromium | Opens Chrome in the background, so a search takes about 5 seconds |
+| Poshmark | `poshmark` | Nothing | Filters by brand, size and color |
+| SidelineSwap | `sidelineswap` | Off until you [turn it on](#choose-marketplaces) | Used sports gear, priced in USD. Reads up to 500 results at a time, plus up to 500 sold ones if you ask for them |
+| Play It Again Sports | `playitagain` | Off until you [turn it on](#choose-marketplaces) | New and used gear from US and Canadian stores. Checks the first 120 products, and price filters only match US stores |
+| Geartrade | `geartrade` | Off until you [turn it on](#choose-marketplaces) | Used outdoor and ski gear, priced in USD. Reads the first 3 pages of results |
+
+Apart from eBay's, these searches rely on each site's own pages, so one can stop working when a site changes. If that happens, please [open an issue](https://github.com/jlsookiki/secondhand-mcp/issues). Searching too often in a short time can also get you rate limited.
+
+## Settings
+
+Settings go in an `env` block next to `args` in your config.
+
+### Add eBay
+
+1. Create a free account at [developer.ebay.com](https://developer.ebay.com).
+2. Create an application to get a Client ID and Client Secret.
+3. Add both to your config:
+
+```json
+"env": {
+  "EBAY_CLIENT_ID": "your-client-id",
+  "EBAY_CLIENT_SECRET": "your-client-secret"
+}
+```
+
+To search another country's eBay, also set `EBAY_MARKETPLACE_ID`.
+
+<details>
+<summary>eBay country values</summary>
+
+| Value | Site |
+|-------|------|
+| `EBAY_US` | ebay.com (default) |
+| `EBAY_DE` | ebay.de |
+| `EBAY_GB` | ebay.co.uk |
+| `EBAY_AU` | ebay.com.au |
+| `EBAY_FR` | ebay.fr |
+| `EBAY_IT` | ebay.it |
+| `EBAY_ES` | ebay.es |
+| `EBAY_CA` | ebay.ca |
+
+See the [eBay docs](https://developer.ebay.com/api-docs/static/rest-request-components.html#marketpl) for the full list.
+
+</details>
+
+<details>
+<summary>Sharing a Claude Code config without your keys in it</summary>
+
+Put this in [`.mcp.json` in your project root](https://code.claude.com/docs/en/mcp#project-scope), and set `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` in your environment before you start Claude Code:
 
 ```json
 {
@@ -74,76 +119,30 @@ Add to [`.mcp.json` in your project root](https://code.claude.com/docs/en/mcp#pr
 }
 ```
 
-Open Claude Code from that project and approve the server when prompted. To use eBay, set `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` in your environment before starting Claude Code; the config reads them from there, so your keys stay out of the file.
+</details>
 
-eBay and Depop are optional — if eBay API keys are missing or Chrome isn't installed, that marketplace is automatically disabled and the rest still work.
+### Choose marketplaces
 
-### Depop / Chrome Requirement
-
-Depop requires a headless browser. If **Google Chrome or Chromium** is installed on your system, it is automatically enabled — no config needed. If Chrome isn't found, it is silently skipped.
-
-On macOS, the first time you search Depop, you may see a system prompt asking to allow Node.js to control Chrome. This is expected — puppeteer needs to launch Chrome in headless mode. Allow it once and it won't ask again.
-
-The browser runs invisibly in the background and only launches when you actually search Depop.
-
-## Configuration
-
-### Choosing Marketplaces
-
-By default Facebook, eBay, Depop and Poshmark are enabled. To choose which are active, set the `MARKETPLACES` env var (comma-separated):
+Facebook, eBay, Depop and Poshmark are on by default. To pick your own, list the names from the table above:
 
 ```json
-{
-  "env": {
-    "MARKETPLACES": "facebook,ebay"
-  }
+"env": {
+  "MARKETPLACES": "facebook,ebay,sidelineswap"
 }
 ```
 
-Valid values: `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, `geartrade`
+Only the ones you list will run.
 
-SidelineSwap, Play It Again Sports and Geartrade are only enabled when listed here.
+### Depop on a Mac
 
-### eBay API Keys
-
-eBay uses the official [Browse API](https://developer.ebay.com/api-docs/buy/browse/overview.html). You need a free eBay developer account:
-
-1. Create an account at [developer.ebay.com](https://developer.ebay.com)
-2. Create an application to get a Client ID and Client Secret
-3. Add them to your MCP config as `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`
-
-### eBay Marketplace / Region
-
-By default the server targets the **US** eBay site. To search a different regional marketplace, set the `EBAY_MARKETPLACE_ID` environment variable:
-
-```json
-{
-  "env": {
-    "EBAY_MARKETPLACE_ID": "EBAY_DE"
-  }
-}
-```
-
-Common values:
-
-| Value | Site |
-|-------|------|
-| `EBAY_US` | ebay.com (default) |
-| `EBAY_DE` | ebay.de |
-| `EBAY_GB` | ebay.co.uk |
-| `EBAY_AU` | ebay.com.au |
-| `EBAY_FR` | ebay.fr |
-| `EBAY_IT` | ebay.it |
-| `EBAY_ES` | ebay.es |
-| `EBAY_CA` | ebay.ca |
-
-The full list is available in the [eBay API docs](https://developer.ebay.com/api-docs/static/rest-request-components.html#marketpl).
+The first Depop search may ask whether Node.js can control Chrome. Allow it once and it won't ask again.
 
 ## Tools
 
-### `search_marketplace`
+Your assistant picks these for you, so you only need this section if you're building on top of the server.
 
-Search for items across marketplaces.
+<details>
+<summary><code>search_marketplace</code>: search one marketplace, or all of them</summary>
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
@@ -165,19 +164,20 @@ Search for items across marketplaces.
 | `sizes` | No | | Size filter (Poshmark, Geartrade): e.g. `["S", "M", "L"]` or `["US 9", "US 10"]` |
 | `colors` | No | | Color filter (Poshmark only): `black`, `white`, `red`, `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `brown`, `grey`, `cream`, `multi`, `silver`, `gold` |
 
-**Data returned per marketplace:**
+What comes back:
 
 | Field | Facebook | eBay | Depop | Poshmark |
 |-------|----------|------|-------|----------|
 | Title | Yes | Yes | Yes | Yes |
 | Price | Yes | Yes | Yes | Yes |
-| Location | City | City, State | — | — |
-| Condition | — | Yes | — | Yes |
+| Location | City | City, State | No | No |
 | Photo count | 1 thumbnail | 1 thumbnail | 1 thumbnail | 1 thumbnail |
-| Seller | Yes | Yes | — | Yes |
-| Shipping cost | — | Cheapest, with delivered total | — | — |
+| Shipping cost | No | Cheapest, with delivered total | No | No |
 
-### `get_listing_details`
+</details>
+
+<details>
+<summary><code>get_listing_details</code>: one listing in full</summary>
 
 Get full details for a specific listing using an ID from search results.
 
@@ -187,77 +187,42 @@ Get full details for a specific listing using an ID from search results.
 | `marketplace` | No | `facebook` | `facebook`, `ebay`, `depop`, `poshmark`, `sidelineswap`, `playitagain`, or `geartrade`; not needed for an eBay link or an id like `ebay:123` |
 | `options` | No | | eBay only: the options wanted from a listing sold in several, e.g. `{"Size": ["L"]}` |
 
-**Data returned per marketplace:**
+What comes back:
 
 | Field | Facebook | eBay | Depop | Poshmark |
 |-------|----------|------|-------|----------|
-| Title and price | Yes, with the price before a drop | — | — | — |
-| Condition | Yes | — | — | — |
-| Date listed | Yes | — | — | — |
-| Sold or pending | Yes | — | — | — |
+| Title and price | Yes, with the price before a drop | No | No | No |
+| Condition | Yes | No | No | No |
+| Date listed | Yes | No | No | No |
+| Sold or pending | Yes | No | No | No |
 | Description | Yes | Yes | Yes | Yes |
 | All photos | Yes | Yes | Yes | Yes |
-| Location | City | City, State, Country | — | — |
+| Location | City | City, State, Country | No | No |
 | Seller | Name | Username | Username | Username |
-| Brand | — | — | Yes | — |
-| Delivery types | Yes | — | — | — |
-| Shipping | Yes/No | Cost per service | Yes/No | Always included |
+| Brand | No | No | Yes | No |
+| Delivery types | Yes | Yes | No | No |
+| Shipping | Yes/No | Cost per service | Always listed as available | Always listed as available |
 
 An eBay listing sold in several options (sizes, colours) also shows what the options differ by, every value they come in, the price range and a few options with their own price and link.
 
-### `list_marketplaces`
+</details>
 
-List all enabled marketplaces and their status.
+<details>
+<summary><code>list_marketplaces</code>, <code>search</code> and <code>fetch</code></summary>
 
-### `search` / `fetch` (deep research)
+`list_marketplaces` shows which marketplaces are on and whether each one needs API keys.
 
-Convenience pair following the [ChatGPT Deep Research tool contract](https://developers.openai.com/api/docs/guides/deep-research) — exact names, string arguments:
+`search` and `fetch` follow the [ChatGPT deep research format](https://developers.openai.com/api/docs/guides/deep-research), for apps that expect those names:
 
-- `search(query, location?)` — searches every enabled marketplace at once (Facebook only when `location` is given) and returns `{ results: [{ id, title, text, url }] }`, where `id` is `marketplace:listingId`
-- `fetch(id)` — returns full listing details for a `search` result ID as `{ id, title, text, url, metadata }`
+- `search(query, location?)` searches every marketplace that's on and returns `{ results: [{ id, title, text, url }] }`. Facebook is only included when you give a `location`.
+- `fetch(id)` takes an `id` from `search` and returns `{ id, title, text, url, metadata }`.
 
-Useful for research-style clients that expect these standard tool names; for filtered searches use `search_marketplace`.
+</details>
 
-## How It Works
+## Contributing
 
-**Facebook Marketplace** — Searches listings by location, radius, price, and query. Resolves city names to coordinates. No login or browser needed. Facebook serves non-browser callers a gated version of its search API from time to time (a single result with more pages behind it, or stubs with no listing inside); when that happens the server reads the logged-out search page instead, which still carries a full first page of results.
-
-**eBay** — Uses the official eBay Browse API with OAuth 2.0 client credentials. Tokens are cached and auto-refreshed. The target regional marketplace is controlled by `EBAY_MARKETPLACE_ID` (default: `EBAY_US`).
-
-**Depop** — Uses a headless browser to search listings, with price bounds and price sorts applied to the results. The browser instance is shared across requests.
-
-**Poshmark** — Reads the JSON behind Poshmark's web app, so no browser is needed. Supports condition, brand, category, size, color, sort and price; a department is added to the search words. Poshmark is not location-based — all items ship nationally.
-
-**SidelineSwap** — Reads the JSON behind SidelineSwap's storefront, so no browser is needed. Supports price, new/used condition, numeric category IDs, sort and offset. Prices are USD asking prices before shipping and tax.
-
-**Play It Again Sports** — Reads the product data embedded in the storefront's search and product pages, so no browser is needed. Supports price, new/used condition, sort and offset. Prices are in the store's currency (USD or CAD) before shipping and tax; price bounds only match US stores.
-
-**Geartrade** — Reads Geartrade's Shopify storefront, so no browser is needed. Supports price, condition, brand, product type, size, price sort and offset. Prices are USD asking prices before shipping and tax.
-
-## Development
-
-```bash
-git clone https://github.com/jlsookiki/secondhand-mcp.git
-cd secondhand-mcp
-npm install
-npm run build
-```
-
-### Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for what's in scope and what a new marketplace needs.
-
-## Limitations
-
-- **Facebook**: May break if Facebook changes their frontend
-- **eBay**: Requires developer API keys (free tier available)
-- **Depop**: Requires Chrome/Chromium installed; slower than Facebook/eBay (~5s per search)
-- **Poshmark**: Undocumented web app endpoint, so it may break if Poshmark changes it
-- **SidelineSwap**: Undocumented storefront endpoints, so it may break if SidelineSwap changes them; a search reads at most ten pages of 50, and ten more for sold items, before asking you to continue with `offset`
-- **Play It Again Sports**: Reads data embedded in the storefront's pages, so it may break if the site changes them; searches at most ten pages of 12 products
-- **Geartrade**: Reads storefront pages, so it may break if Geartrade changes its theme
-- **Rate limiting**: Don't make too many requests too quickly
+Bug fixes and new marketplaces are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and what a new marketplace needs.
 
 ## License
 
-MIT
+[MIT](LICENSE)
