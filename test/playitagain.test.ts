@@ -93,8 +93,13 @@ describe('matchesFilters', () => {
     expect(matchesFilters(listing({ condition: undefined }), { query: 'bat', condition: 'used' })).toBe(false);
   });
 
-  it('ignores condition grades the storefront does not use', () => {
-    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition: 'like_new' })).toBe(true);
+  it.each(['like_new', 'excellent', 'good', 'fair'] as const)('counts %s as used', (condition) => {
+    expect(matchesFilters(listing({}), { query: 'bat', condition })).toBe(true);
+    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition })).toBe(false);
+  });
+
+  it('keeps every condition when any is asked for', () => {
+    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition: 'any' })).toBe(true);
     expect(matchesFilters(listing({}), { query: 'bat', condition: 'any' })).toBe(true);
   });
 });
@@ -166,7 +171,8 @@ describe('resultCount and totalFound', () => {
 
   it('reports the count only when no listing was filtered out locally', () => {
     expect(totalFound(63, { query: 'bat' })).toBe(63);
-    expect(totalFound(63, { query: 'bat', condition: 'like_new' })).toBe(63);
+    expect(totalFound(63, { query: 'bat', condition: 'any' })).toBe(63);
+    expect(totalFound(63, { query: 'bat', condition: 'like_new' })).toBeUndefined();
     expect(totalFound(63, { query: 'bat', condition: 'used' })).toBeUndefined();
     expect(totalFound(63, { query: 'bat', maxPrice: 50 })).toBeUndefined();
   });
