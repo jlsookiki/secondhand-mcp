@@ -153,7 +153,7 @@ export function toolDefinitions(): AnnotatedTool[] {
     },
     {
       name: 'list_marketplaces',
-      description: 'List the marketplaces this server can search right now, with each one\'s display name, whether it needs credentials, and whether it is currently reachable. Call it once when a search fails with an unknown-marketplace error or before offering a marketplace the user did not name. Behavior: read-only, no arguments, no network calls beyond a health check. Not for: searching or fetching listings.',
+      description: 'List the marketplaces this server can search right now, with each one\'s display name and whether it needs credentials. Call it once when a search fails with an unknown-marketplace error or before offering a marketplace the user did not name. Behavior: read-only, no arguments, no network calls; it does not check that a marketplace is reachable. Not for: searching or fetching listings.',
       annotations: { title: 'List Marketplaces', ...READ_ONLY },
       inputSchema: {
         type: 'object',
