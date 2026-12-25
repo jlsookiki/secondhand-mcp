@@ -15,6 +15,9 @@ function page(rows: unknown[], number = 1, hasNext = false) {
   return { data: rows, meta: { paging: { page: number, has_next_page: hasNext, total_count: rows.length, total_count_truncated: false } } };
 }
 
+/** A page's worth of rows with consecutive ids. */
+const fullRows = (firstId = 1000): Item[] => Array.from({ length: 50 }, (_, i) => ({ ...mask(), id: firstId + i }));
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
@@ -193,9 +196,8 @@ describe('SidelineSwap search', () => {
   });
 
   it('starts at the offset and pages until the limit is filled', async () => {
-    const rows = Array.from({ length: 50 }, (_, i) => ({ ...mask(), id: 1000 + i }));
     fetchMock
-      .mockResolvedValueOnce(json(page(rows, 2, true)))
+      .mockResolvedValueOnce(json(page(fullRows(), 2, true)))
       .mockResolvedValueOnce(json(page([{ ...mask(), id: 1050 }, { ...mask(), id: 1051 }], 3)));
 
     const result = await sidelineswap.search({ query: 'catcher gear', offset: 99, limit: 2 });
@@ -205,21 +207,21 @@ describe('SidelineSwap search', () => {
   });
 
   it('stops when a page brings nothing new', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(json(page([mask()], 1, true))));
-    const result = await sidelineswap.search({ query: 'mask', limit: 5 });
+    fetchMock.mockImplementation(() => Promise.resolve(json(page(fullRows(), 1, true))));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
     expect(result.note).toBeUndefined();
-    expect(result.listings).toHaveLength(1);
+    expect(result.listings).toHaveLength(50);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('requests at most ten pages', async () => {
     fetchMock.mockImplementation((url: URL) => {
       const number = Number(url.searchParams.get('page'));
-      return Promise.resolve(json(page([{ ...mask(), id: number }], number, true)));
+      return Promise.resolve(json(page(fullRows(number * 50), number, true)));
     });
-    const result = await sidelineswap.search({ query: 'bat', limit: 30 });
+    const result = await sidelineswap.search({ query: 'bat', limit: 600 });
     expect(fetchMock).toHaveBeenCalledTimes(10);
-    expect(result.listings).toHaveLength(10);
+    expect(result.listings).toHaveLength(500);
   });
 
   /** Every page is full; `lastPage` is the last one the site has. */
@@ -227,8 +229,7 @@ describe('SidelineSwap search', () => {
     return (url: URL) => {
       const number = Number(url.searchParams.get('page'));
       const firstId = (state === 'sold' ? 1_000_000 : 1000) + number * 50;
-      const rows = Array.from({ length: 50 }, (_, i) => ({ ...mask(), id: firstId + i }));
-      const body = page(rows, number, number < lastPage);
+      const body = page(fullRows(firstId), number, number < lastPage);
       body.meta.paging.total_count = lastPage * 50;
       return Promise.resolve(json(body));
     };
@@ -269,6 +270,21 @@ describe('SidelineSwap search', () => {
     expect(result.note).toContain('offset 550');
   });
 
+  it('has no note when sold items run out on a short last page', async () => {
+    // Sold pages always claim a next page and never give a total.
+    const soldPaging = { has_next_page: true, total_count: null, total_count_truncated: null };
+    fetchMock.mockImplementation((url: URL) => {
+      if (url.searchParams.get('state[]') === 'available') return Promise.resolve(json(page([mask()])));
+      const number = Number(url.searchParams.get('page'));
+      const data = fullRows(number * 50).slice(0, number === 10 ? 5 : 50);
+      return Promise.resolve(json({ data, meta: { paging: { ...soldPaging, page: number } } }));
+    });
+    const result = await sidelineswap.search({ query: 'blocker', limit: 600, showSold: true });
+
+    expect(result.listings).toHaveLength(456);
+    expect(result.note).toBeUndefined();
+  });
+
   const unreadable = [{ listing_id: 1, label: 'Bat' }, { listing_id: 2, label: 'Glove' }];
 
   it('reports an error when no row can be read', async () => {
@@ -279,9 +295,9 @@ describe('SidelineSwap search', () => {
   });
 
   it('keeps earlier pages when a later page has no readable row', async () => {
-    fetchMock.mockResolvedValueOnce(json(page([mask()], 1, true))).mockResolvedValueOnce(json(page(unreadable, 2)));
-    const result = await sidelineswap.search({ query: 'mask', limit: 3 });
-    expect(result.listings).toHaveLength(1);
+    fetchMock.mockResolvedValueOnce(json(page(fullRows(), 1, true))).mockResolvedValueOnce(json(page(unreadable, 2)));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
+    expect(result.listings).toHaveLength(50);
     expect(result.note).toContain('none of the results could be read');
   });
 
@@ -294,25 +310,25 @@ describe('SidelineSwap search', () => {
   });
 
   it('keeps earlier pages when a later page fails', async () => {
-    fetchMock.mockResolvedValueOnce(json(page([mask()], 1, true))).mockResolvedValueOnce(json({}, 429));
-    const result = await sidelineswap.search({ query: 'mask', limit: 3 });
+    fetchMock.mockResolvedValueOnce(json(page(fullRows(), 1, true))).mockResolvedValueOnce(json({}, 429));
+    const result = await sidelineswap.search({ query: 'mask', limit: 60 });
     expect(result).toMatchObject({ success: true, note: 'Later pages failed: Error: SidelineSwap returned 429' });
-    expect(result.listings).toHaveLength(1);
+    expect(result.listings).toHaveLength(50);
   });
 
   it('keeps the first page when the search deadline passes during a later page', async () => {
     const deadline = controlDeadline();
     fetchMock
-      .mockResolvedValueOnce(json(page([mask()], 1, true)))
+      .mockResolvedValueOnce(json(page(fullRows(), 1, true)))
       .mockImplementationOnce((_url: URL, init?: RequestInit) => pendingUntilAborted(init));
 
-    const searching = sidelineswap.search({ query: 'mask', limit: 3 });
+    const searching = sidelineswap.search({ query: 'mask', limit: 60 });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expire(deadline);
     const result = await searching;
 
     expect(result.success).toBe(true);
-    expect(result.listings.map((l) => l.id)).toEqual(['12475475']);
+    expect(result.listings).toHaveLength(50);
     expect(result.note).toMatch(/^Later pages failed/);
   });
 

@@ -78,7 +78,9 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
         const fresh = unseenListings(page === firstPage ? pageListings.slice(offset % PAGE_SIZE) : pageListings, seen);
         listings.push(...fresh.slice(0, limit - listings.length));
 
-        if (!response.meta?.paging?.has_next_page || fresh.length === 0) break;
+        // Sold searches claim a next page even on the last one, so a short page also ends the search.
+        const lastPage = !response.meta?.paging?.has_next_page || response.data.length < PAGE_SIZE;
+        if (lastPage || fresh.length === 0) break;
         if (page === firstPage + MAX_PAGES - 1 && listings.length < limit) nextOffset = page * PAGE_SIZE;
       }
     } catch (failure) {
