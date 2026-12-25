@@ -1,0 +1,36 @@
+name: Bug report
+description: A search or listing returned an error, nothing, or the wrong thing
+labels: [bug]
+body:
+  - type: input
+    id: marketplace
+    attributes:
+      label: Marketplace
+      placeholder: Facebook Marketplace, eBay, Depop, Poshmark...
+    validations:
+      required: true
+  - type: textarea
+    id: search
+    attributes:
+      label: What you searched for
+      description: The search words, location and filters, or the listing link. Leave out anything you'd rather not make public.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What came back, and what you expected
+      description: Paste the error or result if you have it. Remove any API keys first.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, if you know it
+      description: "An older copy may still be running. To get the newest, change `secondhand-mcp` to `secondhand-mcp@latest` in your app's MCP settings, then restart the app."
+      placeholder: "latest, or a version number"
+  - type: input
+    id: setup
+    attributes:
+      label: App and operating system
+      placeholder: Claude Desktop on macOS

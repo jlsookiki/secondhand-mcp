@@ -243,11 +243,9 @@ npm install
 npm run build
 ```
 
-### Adding a Marketplace
+### Contributing
 
-1. Create a new file in `src/marketplaces/`
-2. Extend `BaseMarketplace` and implement `search()` and optionally `getListingDetails()`
-3. Add the constructor to `defaultMarketplaces` in `src/marketplaces/index.ts`, or to `optInMarketplaces` if it should only run when named in `MARKETPLACES`
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what's in scope and what a new marketplace needs.
 
 ## Limitations
 
