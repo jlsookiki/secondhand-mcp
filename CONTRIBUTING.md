@@ -10,6 +10,26 @@ npm test
 
 You need Node 22 or later. CI runs the same build and tests on every pull request.
 
+### Trying it in your app
+
+Build it, then point your MCP client at the built server:
+
+```json
+{
+  "mcpServers": {
+    "secondhand-dev": {
+      "command": "node",
+      "args": ["/path/to/secondhand-mcp/dist/index.js"],
+      "env": {
+        "MARKETPLACES": "sidelineswap"
+      }
+    }
+  }
+}
+```
+
+Set `MARKETPLACES` to the one you're working on. After each change, build again and restart the client.
+
 ## Scope
 
 Some things won't be merged, however well they're built:

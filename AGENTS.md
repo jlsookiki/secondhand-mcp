@@ -34,5 +34,5 @@ Build and tests must both pass before you finish.
 
 - Change only what was asked. Leave unrelated refactors, formatting and version bumps out.
 - For a bug fix, write a test that fails without the fix.
-- Tests use saved responses, so passing them doesn't show that a live search works. Say which live searches you ran and what came back. If you didn't run any, say that.
+- Tests use saved responses, so passing them doesn't show that a live search works. [`CONTRIBUTING.md`](CONTRIBUTING.md#trying-it-in-your-app) shows how to run one. Say which live searches you ran and what came back. If you didn't run any, say that.
 - Don't open a pull request or reply to review comments unless the user has read the change and asked you to.
