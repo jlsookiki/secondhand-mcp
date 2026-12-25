@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlayItAgainMarketplace, SEARCH_DEADLINE_MS, totalFound } from '../src/marketplaces/playitagain/index.js';
+import { PlayItAgainMarketplace, SEARCH_DEADLINE_MS, pageLimitNote, totalFound } from '../src/marketplaces/playitagain/index.js';
 import { currencyOf, descriptiveFieldLines, pageData, productJsonLd, productPath, resultCount, summaryListing } from '../src/marketplaces/playitagain/parse.js';
 import { matchesFilters, searchUrl } from '../src/marketplaces/playitagain/query.js';
 import { registerMarketplace } from '../src/marketplaces/index.js';
@@ -183,6 +183,13 @@ describe('resultCount and totalFound', () => {
   });
 });
 
+describe('pageLimitNote', () => {
+  it('is given only when the storefront has products that were not checked', () => {
+    expect(pageLimitNote(120, 121)).toContain('first 120 products');
+    expect(pageLimitNote(120, 120)).toBeUndefined();
+  });
+});
+
 describe('summaryListing', () => {
   it('turns a storefront product into a listing priced in the store currency', () => {
     expect(summaryListing(catcher())).toMatchObject({
@@ -308,12 +315,12 @@ describe('Play It Again Sports search', () => {
     expect(result.listings).toHaveLength(10);
   });
 
-  /** Full pages of twelve different products, out of `total` the storefront says it has. */
-  function fullPages(total: number, overrides: Partial<Product> = {}) {
+  /** Full pages of different products, out of `total` the storefront says it has. */
+  function fullPages(total: number, perPage = 12) {
     return (url: URL) => {
-      const first = Number(url.searchParams.get('page')) * 12;
-      const rows = Array.from({ length: 12 }, (_, i) => ({ ...productAt(first + i), ...overrides }));
-      return Promise.resolve(html(searchPage(rows, 12, total)));
+      const first = Number(url.searchParams.get('page')) * perPage;
+      const rows = Array.from({ length: perPage }, (_, i) => productAt(first + i));
+      return Promise.resolve(html(searchPage(rows, perPage, total)));
     };
   }
   const PAGE_LIMIT_NOTE = 'Only the first 120 products were checked, and there are more. More specific search words can reach the rest.';
@@ -337,6 +344,14 @@ describe('Play It Again Sports search', () => {
     fetchMock.mockImplementation(fullPages(500));
     const result = await playitagain.search({ query: 'bat', offset: 300 });
     expect(result).toMatchObject({ success: true, listings: [], note: PAGE_LIMIT_NOTE });
+  });
+
+  it('counts the products it checked when a page is not twelve', async () => {
+    fetchMock.mockImplementation(fullPages(115, 10));
+    expect((await playitagain.search({ query: 'bat', limit: 200 })).note).toContain('first 100 products');
+
+    fetchMock.mockImplementation(fullPages(300, 24));
+    expect((await playitagain.search({ query: 'bat', limit: 300 })).note).toContain('first 240 products');
   });
 
   it('has no note when the limit is met or every product was checked', async () => {

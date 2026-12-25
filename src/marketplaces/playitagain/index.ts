@@ -13,12 +13,10 @@ import { isProduct, isSearchPage } from './wire.js';
 
 const STOREFRONT_PAGE_SIZE = 12;
 const MAX_PAGES = 10;
-const MAX_PRODUCTS = STOREFRONT_PAGE_SIZE * MAX_PAGES;
 const DEFAULT_LIMIT = 20;
 const REQUEST_TIMEOUT_MS = 20_000;
 export const SEARCH_DEADLINE_MS = 45_000;
 const STOREFRONT_COUNT_CAP = 10_000;
-const PAGE_LIMIT_NOTE = `Only the first ${MAX_PRODUCTS} products were checked, and there are more. More specific search words can reach the rest.`;
 
 export class PlayItAgainMarketplace extends BaseMarketplace {
   readonly name = 'playitagain';
@@ -32,7 +30,8 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
     const matches: Listing[] = [];
     const seen = new Set<string>();
     let count: number | undefined;
-    let cutShort = false;
+    let checked = 0;
+    let reachedEnd = false;
 
     try {
       for (let page = 1; page <= MAX_PAGES && matches.length < offset + limit; page++) {
@@ -47,8 +46,9 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
         matches.push(...fresh.filter((listing) => matchesFilters(listing, params)));
 
         const lastPage = data.searchProducts.length < (data.searchProductsPerPage ?? STOREFRONT_PAGE_SIZE);
-        if (lastPage || seen.size === seenBefore) break;
-        cutShort = page === MAX_PAGES && matches.length < offset + limit && hasMoreProducts(count);
+        checked += data.searchProducts.length;
+        reachedEnd = lastPage || seen.size === seenBefore;
+        if (reachedEnd) break;
       }
     } catch (error) {
       const listings = matches.slice(offset, offset + limit);
@@ -57,12 +57,13 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
     }
 
     const listings = matches.slice(offset, offset + limit);
+    const ranOutOfPages = !reachedEnd && matches.length < offset + limit;
     return {
       marketplace: this.name,
       success: true,
       listings,
       totalFound: totalFound(count, params),
-      ...(cutShort && { note: PAGE_LIMIT_NOTE }),
+      note: ranOutOfPages ? pageLimitNote(checked, count) : undefined,
     };
   }
 
@@ -85,9 +86,10 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
   }
 }
 
-/** Whether the storefront has products past the last page a search reads; a missing count means it might. */
-function hasMoreProducts(count: number | undefined): boolean {
-  return count === undefined || count > MAX_PRODUCTS;
+/** For a search that ran out of pages: what it covered, unless that was everything. */
+export function pageLimitNote(checked: number, count: number | undefined): string | undefined {
+  if (count !== undefined && count <= checked) return undefined;
+  return `Only the first ${checked} products were checked, and there are more. More specific search words can reach the rest.`;
 }
 
 /** The storefront counts the whole query and stops counting at 10,000, so only an uncapped, unfiltered count is the total. */
