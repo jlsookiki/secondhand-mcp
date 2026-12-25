@@ -26,7 +26,7 @@ Build and tests must both pass before you finish.
 
 - This is an ES module project, so relative imports end in `.js`.
 - Prefer small named functions and constants. Comment only what the code can't show, such as a quirk of a site's response.
-- Treat every field in a site's response as optional. Skip a row you can't read instead of failing the whole search.
+- Treat every field in a site's response as optional. Skip a row you can't read, but return an error if the site sent rows and none could be read.
 - Write logs to stderr with `console.error`. Stdout carries the MCP protocol, so `console.log` breaks the server.
 - When behavior changes, update its test, the README and `definitions.ts` in the same change.
 
