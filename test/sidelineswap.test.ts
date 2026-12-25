@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEARCH_DEADLINE_MS, SidelineSwapMarketplace, combinedTotal, exactTotal, soldOffset, wireObject } from '../src/marketplaces/sidelineswap/index.js';
+import { SEARCH_DEADLINE_MS, SidelineSwapMarketplace, combinedTotal, exactTotal, searchOffset, soldOffset, wireObject } from '../src/marketplaces/sidelineswap/index.js';
 import { listingIdFrom } from '../src/marketplaces/sidelineswap/parse.js';
 import { searchQuery } from '../src/marketplaces/sidelineswap/query.js';
 import type { Item } from '../src/marketplaces/sidelineswap/wire.js';
@@ -108,6 +108,13 @@ describe('soldOffset', () => {
   it('starts sold items where the offset passes the available ones', () => {
     expect(soldOffset(10, 53)).toBe(0);
     expect(soldOffset(60, 53)).toBe(7);
+  });
+});
+
+describe('searchOffset', () => {
+  it('undoes soldOffset for positions among the sold items', () => {
+    expect(searchOffset(500, 53)).toBe(553);
+    expect(soldOffset(searchOffset(500, 53), 53)).toBe(500);
   });
 });
 

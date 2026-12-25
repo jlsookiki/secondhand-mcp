@@ -49,7 +49,7 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
     if (failure !== undefined && listings.length === 0) return this.createError(`SidelineSwap search failed: ${failure}`);
     if (failure !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: `Later pages failed: ${failure}` };
 
-    const nextOffset = available.nextOffset ?? combinedTotal(available.totalFound, sold?.nextOffset);
+    const nextOffset = available.nextOffset ?? soldNextOffset(sold, available.totalFound);
     if (nextOffset !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: pageLimitNote(nextOffset) };
     return { marketplace: this.name, success: true, listings, totalFound };
   }
@@ -124,8 +124,18 @@ export function soldOffset(offset: number, availableTotal: number): number {
   return Math.max(0, offset - availableTotal);
 }
 
+/** The reverse of `soldOffset`: where a position among the sold items falls in the whole search. */
+export function searchOffset(soldPosition: number, availableTotal: number): number {
+  return availableTotal + soldPosition;
+}
+
 export function combinedTotal(available: number | undefined, sold: number | undefined): number | undefined {
   return available !== undefined && sold !== undefined ? available + sold : undefined;
+}
+
+function soldNextOffset(sold: StateResults | undefined, availableTotal: number | undefined): number | undefined {
+  if (sold?.nextOffset === undefined || availableTotal === undefined) return undefined;
+  return searchOffset(sold.nextOffset, availableTotal);
 }
 
 function pageLimitNote(nextOffset: number): string {
