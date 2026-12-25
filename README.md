@@ -158,7 +158,7 @@ Search for items across marketplaces.
 | `showSold` | No | `false` | Include sold items (Facebook, SidelineSwap) |
 | `includeImages` | No | `false` | Include image URLs in output |
 | `sort` | No | `relevance` | Sort order (Poshmark, SidelineSwap, Play It Again Sports; Facebook: newest and price, within its best matches; Depop: price sorts only; Geartrade: relevance and price only): `relevance`, `newest`, `most_popular`, `price_low_to_high`, `price_high_to_low` |
-| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap: `new` or `used` only; a finer grade counts as used. Play It Again Sports: `new`, `used`. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
+| `condition` | No | | Item condition. eBay: `new` or `used` only; a finer grade counts as used. Poshmark: `new` (with tags), `like_new`, `good`, `fair`. SidelineSwap: `new` or `used` only; a finer grade counts as used. Play It Again Sports: `new` or `used` only; a finer grade counts as used. Geartrade: `new`, `excellent`, `good`, `fair`, `used` |
 | `category` | No | | Product category. SidelineSwap: numeric ID, e.g. `110030` (goalie masks). Geartrade: exact product type, e.g. `Alpine Skis w/ Bindings`. Poshmark: `Jackets_&_Coats`, `Dresses`, `Shoes`, `Accessories`, etc. |
 | `brand` | No | | Brand filter (Poshmark, Geartrade): e.g. `"Nike"`, `"Levi's"`, `"Gucci"` |
 | `department` | No | | Department (Poshmark only, added to the search words): `Women`, `Men`, `Kids` |

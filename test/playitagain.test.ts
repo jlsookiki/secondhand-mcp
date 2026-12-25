@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlayItAgainMarketplace, SEARCH_DEADLINE_MS, clampCount, totalFound } from '../src/marketplaces/playitagain/index.js';
+import { PlayItAgainMarketplace, SEARCH_DEADLINE_MS, pageLimitNote, totalFound } from '../src/marketplaces/playitagain/index.js';
 import { currencyOf, descriptiveFieldLines, pageData, productJsonLd, productPath, resultCount, summaryListing } from '../src/marketplaces/playitagain/parse.js';
 import { matchesFilters, searchUrl } from '../src/marketplaces/playitagain/query.js';
 import { registerMarketplace } from '../src/marketplaces/index.js';
@@ -93,8 +93,13 @@ describe('matchesFilters', () => {
     expect(matchesFilters(listing({ condition: undefined }), { query: 'bat', condition: 'used' })).toBe(false);
   });
 
-  it('ignores condition grades the storefront does not use', () => {
-    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition: 'like_new' })).toBe(true);
+  it.each(['like_new', 'excellent', 'good', 'fair'] as const)('counts %s as used', (condition) => {
+    expect(matchesFilters(listing({}), { query: 'bat', condition })).toBe(true);
+    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition })).toBe(false);
+  });
+
+  it('keeps every condition when any is asked for', () => {
+    expect(matchesFilters(listing({ condition: 'New' }), { query: 'bat', condition: 'any' })).toBe(true);
     expect(matchesFilters(listing({}), { query: 'bat', condition: 'any' })).toBe(true);
   });
 });
@@ -166,7 +171,8 @@ describe('resultCount and totalFound', () => {
 
   it('reports the count only when no listing was filtered out locally', () => {
     expect(totalFound(63, { query: 'bat' })).toBe(63);
-    expect(totalFound(63, { query: 'bat', condition: 'like_new' })).toBe(63);
+    expect(totalFound(63, { query: 'bat', condition: 'any' })).toBe(63);
+    expect(totalFound(63, { query: 'bat', condition: 'like_new' })).toBeUndefined();
     expect(totalFound(63, { query: 'bat', condition: 'used' })).toBeUndefined();
     expect(totalFound(63, { query: 'bat', maxPrice: 50 })).toBeUndefined();
   });
@@ -177,11 +183,14 @@ describe('resultCount and totalFound', () => {
   });
 });
 
-describe('clampCount', () => {
-  it('keeps limit and offset between zero and the ten-page budget', () => {
-    expect(clampCount(-5)).toBe(0);
-    expect(clampCount(30)).toBe(30);
-    expect(clampCount(10_000)).toBe(120);
+describe('pageLimitNote', () => {
+  it('is given only when the storefront has products that were not checked', () => {
+    expect(pageLimitNote(120, 121)).toContain('first 120 products');
+    expect(pageLimitNote(120, 120)).toBeUndefined();
+  });
+
+  it('does not claim there are more when the storefront gave no count', () => {
+    expect(pageLimitNote(120, undefined)).toBe('Only the first 120 products were checked. More specific search words can reach any others.');
   });
 });
 
@@ -308,6 +317,83 @@ describe('Play It Again Sports search', () => {
     const result = await playitagain.search({ query: 'bat', limit: 30 });
     expect(fetchMock).toHaveBeenCalledTimes(10);
     expect(result.listings).toHaveLength(10);
+  });
+
+  /** Full pages of different products, out of `total` the storefront says it has. */
+  function fullPages(total: number, perPage = 12) {
+    return (url: URL) => {
+      const first = Number(url.searchParams.get('page')) * perPage;
+      const rows = Array.from({ length: perPage }, (_, i) => productAt(first + i));
+      return Promise.resolve(html(searchPage(rows, perPage, total)));
+    };
+  }
+  const PAGE_LIMIT_NOTE = 'Only the first 120 products were checked. More specific search words can reach any others.';
+
+  it('says so when the page limit leaves products unchecked', async () => {
+    fetchMock.mockImplementation(fullPages(500));
+    const result = await playitagain.search({ query: 'bat', limit: 200 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(result.listings).toHaveLength(120);
+    expect(result.note).toBe(PAGE_LIMIT_NOTE);
+  });
+
+  it('says so when filters leave nothing from the pages it could check', async () => {
+    fetchMock.mockImplementation(fullPages(500));
+    const result = await playitagain.search({ query: 'bat', condition: 'new' });
+    expect(result).toMatchObject({ success: true, listings: [], note: PAGE_LIMIT_NOTE });
+  });
+
+  it('says so when the offset is past the products it could check', async () => {
+    fetchMock.mockImplementation(fullPages(500));
+    const result = await playitagain.search({ query: 'bat', offset: 300 });
+    expect(result).toMatchObject({ success: true, listings: [], note: PAGE_LIMIT_NOTE });
+  });
+
+  it('has no note when a short page ends the search and the storefront gave no count', async () => {
+    const page = searchPage([productAt(1)]).replace(/\d+ results for/, 'Results for');
+    fetchMock.mockImplementation(() => Promise.resolve(html(page)));
+    const result = await playitagain.search({ query: 'bat' });
+    expect(result).toMatchObject({ success: true, totalFound: undefined, note: undefined });
+  });
+
+  it('counts the products it checked when a page is not twelve', async () => {
+    fetchMock.mockImplementation(fullPages(115, 10));
+    expect((await playitagain.search({ query: 'bat', limit: 200 })).note).toContain('first 100 products');
+
+    fetchMock.mockImplementation(fullPages(300, 24));
+    expect((await playitagain.search({ query: 'bat', limit: 300 })).note).toContain('first 240 products');
+  });
+
+  it('has no note when the limit is met or every product was checked', async () => {
+    fetchMock.mockImplementation(fullPages(500));
+    expect((await playitagain.search({ query: 'bat', limit: 120 })).note).toBeUndefined();
+
+    fetchMock.mockImplementation(fullPages(120));
+    expect((await playitagain.search({ query: 'bat', limit: 200 })).note).toBeUndefined();
+  });
+
+  const unreadable = [null, { title: 'Bat' }, { ...catcher(), url: 'not a product' }];
+
+  it('reports an error when no product can be read', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(html(searchPage(unreadable, 12, 500))));
+    const result = await playitagain.search({ query: 'bat' });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('none of the results could be read');
+  });
+
+  it('keeps earlier pages when no product on a later page can be read', async () => {
+    fetchMock
+      .mockImplementationOnce(() => Promise.resolve(html(searchPage([productAt(1)], 1))))
+      .mockImplementationOnce(() => Promise.resolve(html(searchPage(unreadable, 1))));
+    const result = await playitagain.search({ query: 'bat', limit: 3 });
+    expect(result.listings).toHaveLength(1);
+    expect(result.note).toContain('none of the results could be read');
+  });
+
+  it('returns no listings, not an error, when everything is out of stock', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(html(searchPage([{ ...productAt(1), stock_level: 0 }]))));
+    expect(await playitagain.search({ query: 'bat' })).toMatchObject({ success: true, listings: [] });
   });
 
   it('keeps earlier pages when a later page fails', async () => {

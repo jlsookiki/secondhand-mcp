@@ -13,7 +13,6 @@ import { isProduct, isSearchPage } from './wire.js';
 
 const STOREFRONT_PAGE_SIZE = 12;
 const MAX_PAGES = 10;
-const MAX_RESULTS = STOREFRONT_PAGE_SIZE * MAX_PAGES;
 const DEFAULT_LIMIT = 20;
 const REQUEST_TIMEOUT_MS = 20_000;
 export const SEARCH_DEADLINE_MS = 45_000;
@@ -25,12 +24,14 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
   readonly requiresAuth = false;
 
   async search(params: SearchParams): Promise<SearchResult> {
-    const limit = clampCount(params.limit ?? DEFAULT_LIMIT);
-    const offset = clampCount(params.offset ?? 0);
+    const limit = params.limit ?? DEFAULT_LIMIT;
+    const offset = params.offset ?? 0;
     const deadline = AbortSignal.timeout(SEARCH_DEADLINE_MS);
     const matches: Listing[] = [];
     const seen = new Set<string>();
     let count: number | undefined;
+    let checked = 0;
+    let reachedEnd = false;
 
     try {
       for (let page = 1; page <= MAX_PAGES && matches.length < offset + limit; page++) {
@@ -41,11 +42,13 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
 
         count ??= resultCount(data.searchResultsCount);
         const seenBefore = seen.size;
-        const fresh = unseenListings(data.searchProducts, seen);
+        const fresh = unseenListings(readProducts(data.searchProducts), seen);
         matches.push(...fresh.filter((listing) => matchesFilters(listing, params)));
 
         const lastPage = data.searchProducts.length < (data.searchProductsPerPage ?? STOREFRONT_PAGE_SIZE);
-        if (lastPage || seen.size === seenBefore) break;
+        checked += data.searchProducts.length;
+        reachedEnd = lastPage || seen.size === seenBefore;
+        if (reachedEnd) break;
       }
     } catch (error) {
       const listings = matches.slice(offset, offset + limit);
@@ -54,7 +57,14 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
     }
 
     const listings = matches.slice(offset, offset + limit);
-    return { marketplace: this.name, success: true, listings, totalFound: totalFound(count, params) };
+    const ranOutOfPages = !reachedEnd && matches.length < offset + limit;
+    return {
+      marketplace: this.name,
+      success: true,
+      listings,
+      totalFound: totalFound(count, params),
+      note: ranOutOfPages ? pageLimitNote(checked, count) : undefined,
+    };
   }
 
   async getListingDetails(input: string): Promise<ListingDetails> {
@@ -76,8 +86,10 @@ export class PlayItAgainMarketplace extends BaseMarketplace {
   }
 }
 
-export function clampCount(value: number): number {
-  return Math.min(Math.max(value, 0), MAX_RESULTS);
+/** For a search that ran out of pages: what it covered, unless that was everything. */
+export function pageLimitNote(checked: number, count: number | undefined): string | undefined {
+  if (count !== undefined && count <= checked) return undefined;
+  return `Only the first ${checked} products were checked. More specific search words can reach any others.`;
 }
 
 /** The storefront counts the whole query and stops counting at 10,000, so only an uncapped, unfiltered count is the total. */
@@ -86,14 +98,26 @@ export function totalFound(count: number | undefined, params: SearchParams): num
   return count;
 }
 
-function unseenListings(rows: unknown[], seen: Set<string>): Listing[] {
+interface ReadProduct {
+  listing: Listing;
+  inStock: boolean;
+}
+
+function readProducts(rows: unknown[]): ReadProduct[] {
+  const products = rows.filter(isProduct).flatMap((product) => {
+    const listing = summaryListing(product);
+    return listing ? [{ listing, inStock: isInStock(product) }] : [];
+  });
+  if (rows.length > 0 && products.length === 0) throw new Error('none of the results could be read');
+  return products;
+}
+
+function unseenListings(products: ReadProduct[], seen: Set<string>): Listing[] {
   const listings: Listing[] = [];
-  for (const row of rows) {
-    if (!isProduct(row)) continue;
-    const listing = summaryListing(row);
-    if (!listing || seen.has(listing.id)) continue;
+  for (const { listing, inStock } of products) {
+    if (seen.has(listing.id)) continue;
     seen.add(listing.id);
-    if (isInStock(row)) listings.push(listing);
+    if (inStock) listings.push(listing);
   }
   return listings;
 }

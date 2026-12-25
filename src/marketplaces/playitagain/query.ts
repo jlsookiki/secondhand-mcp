@@ -8,7 +8,15 @@ const SORT_KEYS: Partial<Record<NonNullable<SearchParams['sort']>, string>> = {
   price_high_to_low: 'pricedesc',
 };
 
-const CONDITIONS = new Set<SearchParams['condition']>(['new', 'used']);
+/** Products are listed only as new or used, so every finer condition counts as used. */
+const LISTED_CONDITIONS: Partial<Record<NonNullable<SearchParams['condition']>, 'new' | 'used'>> = {
+  new: 'new',
+  like_new: 'used',
+  excellent: 'used',
+  good: 'used',
+  fair: 'used',
+  used: 'used',
+};
 
 /** Filters the storefront has no equivalent for are left out, the same way the other marketplaces ignore them. */
 export function searchUrl(params: SearchParams, page: number): URL {
@@ -22,7 +30,8 @@ export function searchUrl(params: SearchParams, page: number): URL {
 
 /** Price and condition aren't search parameters on the storefront, so they are checked on each listing instead. */
 export function matchesFilters(listing: Listing, params: SearchParams): boolean {
-  if (CONDITIONS.has(params.condition) && listing.condition?.toLowerCase() !== params.condition) return false;
+  const condition = listedCondition(params);
+  if (condition && listing.condition?.toLowerCase() !== condition) return false;
   if (params.minPrice === undefined && params.maxPrice === undefined) return true;
   // Bounds carry no currency, so Canadian listings are never compared against them.
   if (listing.currency !== 'USD' || listing.priceNumeric === undefined) return false;
@@ -30,5 +39,9 @@ export function matchesFilters(listing: Listing, params: SearchParams): boolean 
 }
 
 export function hasListingFilters(params: SearchParams): boolean {
-  return CONDITIONS.has(params.condition) || params.minPrice !== undefined || params.maxPrice !== undefined;
+  return listedCondition(params) !== undefined || params.minPrice !== undefined || params.maxPrice !== undefined;
+}
+
+function listedCondition({ condition }: SearchParams): 'new' | 'used' | undefined {
+  return condition && LISTED_CONDITIONS[condition];
 }
