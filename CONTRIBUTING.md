@@ -58,7 +58,7 @@ Copy the layout of [`src/marketplaces/sidelineswap/`](src/marketplaces/sidelines
 - **Failures.** Requests time out. An error names the marketplace and the reason. If a later page fails, return the listings already found with a `note`. Never return an empty result when the search actually failed. That includes a page of results where none could be read.
 - **Tests.** Saved sample responses in `test/fixtures/` cover search, details, an unexpected response, and a page where no result can be read. Add the name to the opt-in test in `test/registry.test.ts`. Tests don't touch the network. Remove personal details from the samples.
 - **Docs.** Say which filters work, and add the marketplace everywhere the others are listed:
-  - the README: the marketplace table, the `MARKETPLACES` values, the tool parameter tables, How It Works and Limitations
+  - the README: the marketplace table, including any limits, and the tool parameter tables
   - the tool descriptions in [`src/tools/definitions.ts`](src/tools/definitions.ts)
   - the `MARKETPLACES` description in [`server.json`](server.json)
 
