@@ -9,9 +9,17 @@ const SORT_KEYS: Partial<Record<NonNullable<SearchParams['sort']>, string>> = {
   price_high_to_low: 'price_desc',
 };
 
+const NEW_ID = '31';
+const USED_ID = '17';
+
+/** SidelineSwap has no grades between new and used, so every finer one counts as used. */
 const CONDITION_IDS: Partial<Record<NonNullable<SearchParams['condition']>, string>> = {
-  new: '31',
-  used: '17',
+  new: NEW_ID,
+  like_new: USED_ID,
+  excellent: USED_ID,
+  good: USED_ID,
+  fair: USED_ID,
+  used: USED_ID,
 };
 
 export type ListingState = 'available' | 'sold';

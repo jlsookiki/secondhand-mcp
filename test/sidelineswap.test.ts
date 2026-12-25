@@ -69,12 +69,18 @@ describe('searchQuery', () => {
 
   it('ignores filters SidelineSwap cannot apply', () => {
     const query = searchQuery(
-      { query: 'bat', condition: 'like_new', sort: 'most_popular', category: 'Bats', brand: 'Easton', sizes: ['32'], colors: ['red'] },
+      { query: 'bat', condition: 'any', sort: 'most_popular', category: 'Bats', brand: 'Easton', sizes: ['32'], colors: ['red'] },
       1,
       'available'
     );
     expect([...query.keys()].sort()).toEqual(['page', 'page_size', 'q', 'sort', 'state[]']);
     expect(query.get('sort')).toBe('relevancy_desc');
+  });
+});
+
+describe('searchQuery condition', () => {
+  it.each(['like_new', 'excellent', 'good', 'fair', 'used'] as const)('asks for used items when the condition is %s', (condition) => {
+    expect(searchQuery({ query: 'bat', condition }, 1, 'available').getAll('condition[]')).toEqual(['17']);
   });
 });
 

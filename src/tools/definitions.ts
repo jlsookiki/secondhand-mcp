@@ -78,7 +78,7 @@ export function toolDefinitions(): AnnotatedTool[] {
           },
           condition: {
             type: 'string',
-            description: 'Item condition filter. eBay: new or used only; a finer grade counts as used. Poshmark: new (with tags), like_new, good, fair. SidelineSwap and Play It Again Sports: new, used. Geartrade: new, excellent, good, fair, used. Use "any" for no filter.',
+            description: 'Item condition filter. eBay: new or used only; a finer grade counts as used. Poshmark: new (with tags), like_new, good, fair. SidelineSwap: new or used only; a finer grade counts as used. Play It Again Sports: new, used. Geartrade: new, excellent, good, fair, used. Use "any" for no filter.',
           },
           category: {
             type: 'string',
