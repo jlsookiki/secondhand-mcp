@@ -248,7 +248,7 @@ describe('SidelineSwap search', () => {
 
     expect(result.success).toBe(true);
     expect(result.listings).toHaveLength(475);
-    expect(result.note).toBe('Stopped after 10 pages; search again with offset 550 for more.');
+    expect(result.note).toBe('Showing 475 results; search again with offset 550 for more.');
   });
 
   it('has no note when the limit is met or the site has nothing more', async () => {

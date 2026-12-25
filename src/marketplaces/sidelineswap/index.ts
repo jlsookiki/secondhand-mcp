@@ -50,7 +50,7 @@ export class SidelineSwapMarketplace extends BaseMarketplace {
     if (failure !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: `Later pages failed: ${failure}` };
 
     const nextOffset = available.nextOffset ?? soldNextOffset(sold, available.totalFound);
-    if (nextOffset !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: pageLimitNote(nextOffset) };
+    if (nextOffset !== undefined) return { marketplace: this.name, success: true, listings, totalFound, note: pageLimitNote(listings.length, nextOffset) };
     return { marketplace: this.name, success: true, listings, totalFound };
   }
 
@@ -138,8 +138,8 @@ function soldNextOffset(sold: StateResults | undefined, availableTotal: number |
   return searchOffset(sold.nextOffset, availableTotal);
 }
 
-function pageLimitNote(nextOffset: number): string {
-  return `Stopped after ${MAX_PAGES} pages; search again with offset ${nextOffset} for more.`;
+function pageLimitNote(shown: number, nextOffset: number): string {
+  return `Showing ${shown} results; search again with offset ${nextOffset} for more.`;
 }
 
 /** One entry per row, so offsets still line up; a row without an id or name is undefined. */

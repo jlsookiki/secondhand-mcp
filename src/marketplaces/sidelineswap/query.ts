@@ -12,7 +12,7 @@ const SORT_KEYS: Partial<Record<NonNullable<SearchParams['sort']>, string>> = {
 const NEW_ID = '31';
 const USED_ID = '17';
 
-/** SidelineSwap has no grades between new and used, so every finer one counts as used. */
+/** SidelineSwap doesn't grade used items, so every finer condition counts as used. Its rare "New without Box" isn't covered. */
 const CONDITION_IDS: Partial<Record<NonNullable<SearchParams['condition']>, string>> = {
   new: NEW_ID,
   like_new: USED_ID,

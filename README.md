@@ -253,7 +253,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for what's in scope and what a new market
 - **eBay**: Requires developer API keys (free tier available)
 - **Depop**: Requires Chrome/Chromium installed; slower than Facebook/eBay (~5s per search)
 - **Poshmark**: Undocumented web app endpoint, so it may break if Poshmark changes it
-- **SidelineSwap**: Undocumented storefront endpoints, so it may break if SidelineSwap changes them; a search reads at most ten pages of 50 before asking you to continue with `offset`
+- **SidelineSwap**: Undocumented storefront endpoints, so it may break if SidelineSwap changes them; a search reads at most ten pages of 50, and ten more for sold items, before asking you to continue with `offset`
 - **Play It Again Sports**: Reads data embedded in the storefront's pages, so it may break if the site changes them; searches at most ten pages of 12 products
 - **Geartrade**: Reads storefront pages, so it may break if Geartrade changes its theme
 - **Rate limiting**: Don't make too many requests too quickly
