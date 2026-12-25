@@ -74,7 +74,7 @@ AI tools are welcome. Whatever you use, you're responsible for the pull request:
 
 - Understand the change well enough to explain it.
 - Run it yourself against the live site, not only the tests.
-- Answer review comments yourself.
+- Read and stand behind every reply to a review comment.
 - Say so in the pull request if AI wrote most of it.
 
 If you use a coding agent, [`AGENTS.md`](AGENTS.md) has its instructions.
