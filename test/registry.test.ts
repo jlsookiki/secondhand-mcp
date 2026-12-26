@@ -106,12 +106,11 @@ describe('initializeMarketplaces', () => {
     const byDefault = await loadRegistry();
     byDefault.initializeMarketplaces();
     expect(byDefault.listMarketplaceNames()).not.toContain('sidelineswap');
-    expect(byDefault.listMarketplaceNames()).not.toContain('playitagain');
     expect(byDefault.listMarketplaceNames()).not.toContain('geartrade');
 
-    const named = await loadRegistry({ marketplaces: 'facebook,sidelineswap,playitagain,geartrade' });
+    const named = await loadRegistry({ marketplaces: 'facebook,sidelineswap,geartrade' });
     named.initializeMarketplaces();
-    expect(named.listMarketplaceNames()).toEqual(['facebook', 'sidelineswap', 'playitagain', 'geartrade']);
+    expect(named.listMarketplaceNames()).toEqual(['facebook', 'sidelineswap', 'geartrade']);
     expect(warnings).toEqual([]);
   });
 
