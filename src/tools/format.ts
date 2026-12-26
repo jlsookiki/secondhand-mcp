@@ -21,9 +21,6 @@ export function formatSingleResult(result: SearchResult, params: SearchParams, i
 
   for (const listing of inOrder(result.listings, params.sort)) {
     lines.push(`**${listing.price}** - ${listing.title}`);
-    if (listing.location) {
-      lines.push(`   📍 ${listing.location}`);
-    }
     lines.push(...listingFooter(listing, includeImages, '   '));
     lines.push('');
   }
@@ -70,6 +67,7 @@ function nearLocation({ location }: SearchParams): string {
 
 function listingFooter(listing: Listing, includeImages: boolean, indent: string): string[] {
   const lines: string[] = [];
+  if (listing.location) lines.push(`${indent}📍 ${listing.location}`);
   if (listing.hasOptions) lines.push(`${indent}🎛️ ${PRICE_IS_FOR_ONE_OPTION}`);
   if (listing.condition) lines.push(`${indent}✨ Condition: ${listing.condition}`);
   if (listing.seller) lines.push(`${indent}👤 Seller: ${listing.seller}`);

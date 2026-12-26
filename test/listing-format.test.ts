@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detailShippingLines, factLines, formatListingDetails, listingAge, formatMultipleResults, formatSingleResult, shippingLine } from '../src/tools/format.js';
 import { registerMarketplace } from '../src/marketplaces/index.js';
 import { researchFetch } from '../src/tools/deep-research.js';
-import type { ListingDetails } from '../src/types.js';
+import type { Listing, ListingDetails } from '../src/types.js';
 
 const details = (over: Partial<ListingDetails> = {}): ListingDetails => ({
   id: '9182736',
@@ -217,25 +217,33 @@ describe('shipping lines', () => {
   });
 });
 
-describe('condition and seller in search results', () => {
-  const listing = {
+describe('listing facts in search results', () => {
+  const listing: Listing = {
     id: '7', title: 'Goalie mask', price: '$80', url: 'https://example.com/7', marketplace: 'sidelineswap', scrapedAt: '',
-    condition: 'Used', seller: 'fixture_seller',
+    condition: 'Used', seller: 'fixture_seller', location: 'Boston, MA',
   };
   const formats = [
-    ['one marketplace', (found: typeof listing) => formatSingleResult({ marketplace: 'sidelineswap', success: true, listings: [found] }, { query: 'mask' }, false)],
-    ['all marketplaces', (found: typeof listing) => formatMultipleResults([{ marketplace: 'sidelineswap', success: true, listings: [found] }], { query: 'mask' }, false)],
+    ['one marketplace', (found: Listing) => formatSingleResult({ marketplace: 'sidelineswap', success: true, listings: [found] }, { query: 'mask' }, false)],
+    ['all marketplaces', (found: Listing) => formatMultipleResults([{ marketplace: 'sidelineswap', success: true, listings: [found] }], { query: 'mask' }, false)],
   ] as const;
 
-  it.each(formats)('shows both when searching %s', (_label, format) => {
+  it.each(formats)('shows location, condition and seller when searching %s', (_label, format) => {
     const lines = format(listing).split('\n').map((line) => line.trim());
+    expect(lines).toContain('📍 Boston, MA');
     expect(lines).toContain('✨ Condition: Used');
     expect(lines).toContain('👤 Seller: fixture_seller');
   });
 
   it.each(formats)('leaves out what the marketplace does not give when searching %s', (_label, format) => {
-    const text = format({ ...listing, condition: undefined, seller: undefined } as unknown as typeof listing);
+    const text = format({ ...listing, location: undefined, condition: undefined, seller: undefined });
+    expect(text).not.toContain('📍');
     expect(text).not.toContain('Condition');
     expect(text).not.toContain('Seller');
+  });
+
+  it.each(formats)('shows a seller without a condition when searching %s', (_label, format) => {
+    const text = format({ ...listing, condition: undefined });
+    expect(text).toContain('👤 Seller: fixture_seller');
+    expect(text).not.toContain('Condition');
   });
 });
