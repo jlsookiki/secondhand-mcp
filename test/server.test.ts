@@ -337,7 +337,7 @@ describe('search_marketplace arguments', () => {
   it('keeps photo counts rather than URLs when includeImages is the string "false"', async () => {
     h.impl.facebook = { search: () => ok('facebook', [listing({ images: ['https://cdn/1.jpg'] })]) };
     const text = textOf(await call('search_marketplace', { query: 'chair', includeImages: 'false' }));
-    expect(text).toContain('📷 1 photo');
+    expect(text).toContain('📷 Main photo only; open the listing for any others');
   });
 
   it.each([
@@ -427,7 +427,7 @@ describe('search_marketplace results', () => {
     expect(text).toContain('🔍 Found 2 listings for "chair" on facebook');
     expect(text).toContain('📍 Location: Oakland, CA');
     expect(text).toContain('   🆔 a');
-    expect(text).toContain('📷 1 photo\n');
+    expect(text).toContain('📷 Main photo only; open the listing for any others\n');
     expect(text).toContain('📷 2 photos');
     expect(text).not.toContain('🖼️ Images');
   });
@@ -443,7 +443,7 @@ describe('search_marketplace results', () => {
     h.impl.facebook = { search: () => ok('facebook', [listing({ images: ['https://cdn/1.jpg'] })]) };
     const text = textOf(await call('search_marketplace', { query: 'chair', includeImages: true }));
     expect(text).toContain('🖼️ Images: https://cdn/1.jpg');
-    expect(text).not.toContain('📷 1 photo');
+    expect(text).not.toContain('📷');
   });
 
   it('says nothing was found rather than printing an empty list', async () => {
@@ -1189,7 +1189,7 @@ describe('all-marketplace result formatting', () => {
         ]),
     };
     const text = textOf(await call('search_marketplace', { query: 'chair', marketplace: 'all' }));
-    expect(text).toContain('    📷 1 photo\n    🆔 one');
+    expect(text).toContain('    📷 Main photo only; open the listing for any others\n    🆔 one');
     expect(text).toContain('    📷 2 photos\n    🆔 two');
     expect(text).toContain('No Pics\n    🆔 none');
     expect(text).toContain('Empty Album\n    🆔 empty');

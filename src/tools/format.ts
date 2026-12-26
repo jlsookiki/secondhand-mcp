@@ -21,9 +21,6 @@ export function formatSingleResult(result: SearchResult, params: SearchParams, i
 
   for (const listing of inOrder(result.listings, params.sort)) {
     lines.push(`**${listing.price}** - ${listing.title}`);
-    if (listing.location) {
-      lines.push(`   📍 ${listing.location}`);
-    }
     lines.push(...listingFooter(listing, includeImages, '   '));
     lines.push('');
   }
@@ -70,7 +67,10 @@ function nearLocation({ location }: SearchParams): string {
 
 function listingFooter(listing: Listing, includeImages: boolean, indent: string): string[] {
   const lines: string[] = [];
+  if (listing.location) lines.push(`${indent}📍 ${listing.location}`);
   if (listing.hasOptions) lines.push(`${indent}🎛️ ${PRICE_IS_FOR_ONE_OPTION}`);
+  if (listing.condition) lines.push(`${indent}✨ Condition: ${listing.condition}`);
+  if (listing.seller) lines.push(`${indent}👤 Seller: ${listing.seller}`);
   const shipping = shippingLine(listing);
   if (shipping) lines.push(indent + shipping);
   const photos = photoLine(listing.images, includeImages);
@@ -90,7 +90,9 @@ export function shippingLine(listing: Pick<Listing, 'shipping' | 'total'>): stri
 function photoLine(images: string[] | undefined, includeImages: boolean): string | undefined {
   if (!images?.length) return undefined;
   if (includeImages) return `🖼️ Images: ${images.join(' , ')}`;
-  return `📷 ${images.length} photo${images.length > 1 ? 's' : ''}`;
+  // Most marketplaces' searches return only the main photo, however many the listing has.
+  if (images.length === 1) return '📷 Main photo only; open the listing for any others';
+  return `📷 ${images.length} photos`;
 }
 
 const PRICE_IS_FOR_ONE_OPTION =
