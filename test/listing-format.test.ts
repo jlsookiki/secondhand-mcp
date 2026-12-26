@@ -246,4 +246,9 @@ describe('listing facts in search results', () => {
     expect(text).toContain('👤 Seller: fixture_seller');
     expect(text).not.toContain('Condition');
   });
+
+  it.each(formats)('does not count a lone photo as all the listing has when searching %s', (_label, format) => {
+    expect(format({ ...listing, images: ['https://example.com/1.jpg'] })).toContain('📷 Main photo only; open the listing for any others');
+    expect(format({ ...listing, images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'] })).toContain('📷 2 photos');
+  });
 });

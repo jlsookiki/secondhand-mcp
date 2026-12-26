@@ -90,7 +90,9 @@ export function shippingLine(listing: Pick<Listing, 'shipping' | 'total'>): stri
 function photoLine(images: string[] | undefined, includeImages: boolean): string | undefined {
   if (!images?.length) return undefined;
   if (includeImages) return `🖼️ Images: ${images.join(' , ')}`;
-  return `📷 ${images.length} photo${images.length > 1 ? 's' : ''}`;
+  // Most marketplaces' searches return only the main photo, however many the listing has.
+  if (images.length === 1) return '📷 Main photo only; open the listing for any others';
+  return `📷 ${images.length} photos`;
 }
 
 const PRICE_IS_FOR_ONE_OPTION =
