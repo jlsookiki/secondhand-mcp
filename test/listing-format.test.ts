@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detailShippingLines, factLines, formatListingDetails, listingAge, formatMultipleResults, formatSingleResult, shippingLine } from '../src/tools/format.js';
 import { registerMarketplace } from '../src/marketplaces/index.js';
 import { researchFetch } from '../src/tools/deep-research.js';
-import type { ListingDetails } from '../src/types.js';
+import type { Listing, ListingDetails } from '../src/types.js';
 
 const details = (over: Partial<ListingDetails> = {}): ListingDetails => ({
   id: '9182736',
@@ -214,5 +214,41 @@ describe('shipping lines', () => {
     const document = JSON.parse((reply.content[0] as { text: string }).text);
 
     expect(document.metadata).toMatchObject({ shipping: '$6.50', shippingOptions: [{ service: 'Standard', cost: '$6.50' }] });
+  });
+});
+
+describe('listing facts in search results', () => {
+  const listing: Listing = {
+    id: '7', title: 'Goalie mask', price: '$80', url: 'https://example.com/7', marketplace: 'sidelineswap', scrapedAt: '',
+    condition: 'Used', seller: 'fixture_seller', location: 'Boston, MA',
+  };
+  const formats = [
+    ['one marketplace', (found: Listing) => formatSingleResult({ marketplace: 'sidelineswap', success: true, listings: [found] }, { query: 'mask' }, false)],
+    ['all marketplaces', (found: Listing) => formatMultipleResults([{ marketplace: 'sidelineswap', success: true, listings: [found] }], { query: 'mask' }, false)],
+  ] as const;
+
+  it.each(formats)('shows location, condition and seller when searching %s', (_label, format) => {
+    const lines = format(listing).split('\n').map((line) => line.trim());
+    expect(lines).toContain('📍 Boston, MA');
+    expect(lines).toContain('✨ Condition: Used');
+    expect(lines).toContain('👤 Seller: fixture_seller');
+  });
+
+  it.each(formats)('leaves out what the marketplace does not give when searching %s', (_label, format) => {
+    const text = format({ ...listing, location: undefined, condition: undefined, seller: undefined });
+    expect(text).not.toContain('📍');
+    expect(text).not.toContain('Condition');
+    expect(text).not.toContain('Seller');
+  });
+
+  it.each(formats)('shows a seller without a condition when searching %s', (_label, format) => {
+    const text = format({ ...listing, condition: undefined });
+    expect(text).toContain('👤 Seller: fixture_seller');
+    expect(text).not.toContain('Condition');
+  });
+
+  it.each(formats)('does not count a lone photo as all the listing has when searching %s', (_label, format) => {
+    expect(format({ ...listing, images: ['https://example.com/1.jpg'] })).toContain('📷 Main photo only; open the listing for any others');
+    expect(format({ ...listing, images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'] })).toContain('📷 2 photos');
   });
 });
